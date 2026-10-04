@@ -48,7 +48,7 @@ can't ship again.
   external-PV payload examples, cold-start accuracy note, expanded
   troubleshooting, privacy + support sections).
 - Phase 3: genericise `docs/household_profile_schema.md` example (currently
-  uses the author's real 8.91 kWp / 160° system).
+  used a real installation's values; now illustrative).
 - Phase 4: CHANGELOG, issue template, SUPPORT.md, screenshots refresh.
 
 ## Releasing / testing

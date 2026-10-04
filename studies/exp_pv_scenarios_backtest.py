@@ -45,7 +45,7 @@ TAX             = 0.028
 VAT             = 1.255
 FEED_IN         = 0.040
 
-PV_CONFIG = PVConfig(capacity_kwp=8.91, tilt_deg=45.0, azimuth_deg=160.0,
+PV_CONFIG = PVConfig(capacity_kwp=8.0, tilt_deg=45.0, azimuth_deg=180.0,
                        efficiency=0.85)
 
 PROFILE_PATH = REPO / "studies" / "_private" / "household_profile.json"

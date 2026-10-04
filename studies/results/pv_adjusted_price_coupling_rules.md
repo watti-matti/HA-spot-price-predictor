@@ -1,14 +1,14 @@
 # Predictor ↔ planner coupling — rules to prevent oscillation
 
-Branch: `PV_adjusted_price`. Addendum to `pv_adjusted_price_plan.md`.
+Branch: `PV_adjusted_price`.
 
-The user runs two systems in series:
+A typical installation runs two systems in series:
 
 ```
-[ HA-spot-price-predictor ]  →  sensor.price_forecast (hourly, 170h)
+[ spot-price-predictor ]     →  sensor.price_forecast (hourly, 170h)
               │                  sensor.duration_forecast (daily D(k), 7d)
               ▼
-[ HA-energy-needs-planner ]  →  sensor.enp_<load>_daily_kwh_target_7d
+[ energy-needs-planner ]     →  sensor.enp_<load>_daily_kwh_target_7d
               │                  sensor.enp_<hp>_setpoint_trajectory_7d
               ▼
 [ EMHASS ]                   →  15-min MILP dispatch
@@ -54,7 +54,7 @@ No coordinator code reads `sensor.enp_*` or any planner-derived
 quantity. Baseload input to the integration comes from one of:
   - configured `annual_kwh / 8760` × monthly multiplier (current behaviour),
   - the user's `CONF_CONSUMPTION_ENTITY` (an HA sensor, calibrated
-    independently of the planner — e.g. `power_load_no_var_loads`),
+    independently of the planner — e.g. `house_baseload_power`),
   - the static household profile (Phase 0 output of this study).
 Never the planner's `daily_kwh_target_7d`. Enforced by a grep-based
 test in CI.

@@ -7,7 +7,7 @@ Generates an interactive HTML dashboard showing:
 4. Daily summary cards: cheapest block, mean, max, cheap hours count
 5. Model performance analysis with histogram statistics
 """
-import pandas as pd, numpy as np, yaml, sys, json, math
+import pandas as pd, numpy as np, yaml, sys, json, math, os
 from sklearn.metrics import mean_absolute_error, r2_score
 from scipy.stats import spearmanr, gaussian_kde
 from zoneinfo import ZoneInfo
@@ -507,4 +507,4 @@ output_path = "output/histogram_forecast.html"
 with open(output_path, "w", encoding="utf-8") as f:
     f.write(html)
 print("\nHTML prototype saved to: %s" % output_path)
-print("Open: file:///C:/Users/matti/OneDrive/Documents/GitHub/watti-matti/HA-spot-price-predictor/output/histogram_forecast.html")
+print("Open: %s" % os.path.abspath(output_path))

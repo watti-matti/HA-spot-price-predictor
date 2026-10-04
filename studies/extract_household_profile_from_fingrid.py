@@ -51,9 +51,9 @@ from lib_fingrid_csv import (  # noqa: E402
 from pv_estimate import estimate_pv_kwh_per_hour  # noqa: E402
 
 
-PV_KWP = 8.91
+PV_KWP = 8.0            # illustrative; set to your own array
 PV_TILT_DEG = 45.0
-PV_AZIMUTH_DEG = 160.0
+PV_AZIMUTH_DEG = 180.0
 PV_EFFICIENCY = 0.85
 
 

@@ -890,7 +890,7 @@ class SpotPriceCoordinator(DataUpdateCoordinator):
             #    consuming the list positionally against the forecast clock
             #    misplaces production (a source whose list starts at local
             #    midnight drops midday values into the night). The companion
-            #    time axis (e.g. meteo_7day_forecast_total.iso_time) is naive
+            #    time axis (e.g. pv_forecast_7d.iso_time) is naive
             #    LOCAL time, which `_parse_ts` interprets in the configured
             #    zone before flooring to the UTC hour.
             irr_attr = attrs.get("irradiance")

@@ -24,6 +24,7 @@ Output: `studies/results/exp_share_by_rank.md` + JSON.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -46,13 +47,13 @@ TAX             = 0.028
 VAT             = 1.255
 FEED_IN         = 0.040
 
-# PV system (reference household).
-PV_KWP, PV_TILT, PV_AZ, PV_EFF = 8.91, 45.0, 160.0, 0.85
+# PV system — illustrative; set to your own array.
+PV_KWP, PV_TILT, PV_AZ, PV_EFF = 8.0, 45.0, 180.0, 0.85
 
-FINGRID_DIR = Path(
-    "C:/GitHub/watti-matti/HA-energy-needs-planner/studies/"
-    "Home energy consumption P12023-P52026"
-)
+# Your own metering export (Fingrid Datahub CSVs). Private data: keep it
+# under the gitignored studies/_private/, or point FINGRID_DIR there.
+FINGRID_DIR = Path(os.environ.get(
+    "FINGRID_DIR", str(REPO / "studies" / "_private" / "fingrid_datahub")))
 PRICES_PATH  = REPO / "output" / "fi_prices.parquet"
 WEATHER_PATH = REPO / "output" / "fi_weather.parquet"
 RESULTS_DIR  = REPO / "studies" / "results"

@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from .reference_location import REF_LAT, REF_LON
+
 pd = pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")  # parquet backend for the cache
 
@@ -31,7 +33,7 @@ def _load_data_sources():
 
 
 _VARS = ("wind_speed_120m", "global_tilted_irradiance_instant", "temperature_2m")
-_BASE = {"latitude": 65.0, "longitude": 25.0, "tilt": 45,
+_BASE = {"latitude": REF_LAT, "longitude": REF_LON, "tilt": 45,
          "hourly": ",".join(_VARS), "wind_speed_unit": "ms", "timezone": "UTC"}
 
 

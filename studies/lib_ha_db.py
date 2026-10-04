@@ -11,7 +11,7 @@ Usage::
         connect_readonly, hourly_kwh_series, hour_of_week_shape,
     )
     con = connect_readonly("/path/to/home-assistant_v2.db")
-    series = hourly_kwh_series(con, "sensor.net_power_use")
+    series = hourly_kwh_series(con, "sensor.grid_import_power")
     shape, mean_kw, n_obs = hour_of_week_shape(series)
 """
 from __future__ import annotations

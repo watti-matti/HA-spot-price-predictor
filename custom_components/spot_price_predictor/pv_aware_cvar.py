@@ -34,8 +34,8 @@ except ImportError:  # bare import (test or studies path)
 
 
 # Relative std for the lognormal PV perturbation. Anchored to the
-# Phase A back-test (studies/exp_pv_scenarios_backtest.md) — see
-# CVaR-mean spread of +43 mEUR/kWh on the reference household.
+# Phase A back-test (studies/exp_pv_scenarios_backtest.py), which
+# measured a CVaR-mean spread of +43 mEUR/kWh.
 REL_STD_PARAM = 0.30
 
 # Number of Monte-Carlo paths per day. 200 gives a CVaR_5% standard

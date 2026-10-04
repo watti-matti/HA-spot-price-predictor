@@ -18,14 +18,14 @@
           "custom_night_rate": "Night transfer rate (EUR/kWh, excl. VAT)",
           "custom_vat": "VAT multiplier (e.g. 1.255 = 25.5%)",
           "custom_energy_tax": "Energy tax (EUR/kWh)",
-          "nordpool_entity": "Nordpool sensor entity ID (e.g., sensor.nordpool_kwh_fi_eur_3_10_0, leave empty to skip)",
+          "nordpool_entity": "Nordpool sensor entity ID (e.g., sensor.nordpool_kwh_fi_eur_3_10_0255, leave empty to skip)",
           "enable_pv_selling": "Enable PV selling price sensor",
           "pv_sell_commission": "PV selling commission (EUR/kWh, e.g., 0.002 = 0.2 c/kWh)"
         }
       },
       "optional_apis": {
         "title": "Optional Data Sources",
-        "description": "Cross-border prices improve predictions using Swedish and Estonian price data — no API key needed. Fingrid nuclear data adds nuclear production information — requires a free API key from data.fingrid.fi.\n\nApexCharts dashboard example: https://github.com/watti-matti/HA-spot-price-predictor/blob/main/docs/yaml_examples/apexcharts_dashboard.yaml",
+        "description": "Cross-border prices improve predictions using Swedish and Estonian price data — no API key needed. Fingrid nuclear data adds nuclear production information — requires a free API key from data.fingrid.fi.\n\nApexCharts dashboard example: https://github.com/watti-matti/spot-price-predictor/blob/main/docs/yaml_examples/apexcharts_dashboard.yaml",
         "data": {
           "fingrid_api_key": "Fingrid API key (optional, free at data.fingrid.fi)",
           "enable_neighbor_prices": "Enable cross-border price data (Sweden SE1/SE3, Estonia)",
@@ -58,6 +58,12 @@
           "fingrid_api_key": "Fingrid API key"
         }
       }
+    }
+  },
+  "issues": {
+    "repository_moved": {
+      "title": "Spot Price Predictor has moved to a new repository",
+      "description": "The HACS repository **HA-spot-price-predictor** is no longer maintained and will not receive updates. The project continues at [watti-matti/spot-price-predictor]({url}).\n\nTo move:\n1. In HACS, open **HA-spot-price-predictor** and remove it.\n2. In HACS, add `{url}` as a custom repository of type **Integration**.\n3. Download Spot Price Predictor from it and restart Home Assistant.\n\nYour settings and entity IDs carry over, and the forecast is unchanged. This notice disappears once the new version is installed."
     }
   }
 }

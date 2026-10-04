@@ -9,8 +9,8 @@ Usage::
 
     python studies/extract_household_profile.py \\
         --db /path/to/home-assistant_v2.db \\
-        --total-consumption-sensor sensor.net_power_use \\
-        --pv-sensor sensor.pv_all_power \\
+        --total-consumption-sensor sensor.grid_import_power \\
+        --pv-sensor sensor.pv_power \\
         --out studies/_private/household_profile.json
 
 The `--out` default lives under `studies/_private/`, which is

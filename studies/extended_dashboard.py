@@ -378,8 +378,8 @@ footer a { color: #60a5fa; text-decoration: none; }
 <div class="chart-box"><canvas id="calibration" height="220"></canvas></div>
 
 <footer>
-  HA-spot-price-predictor | Segment-hierarchical QRidge |
-  <a href="https://github.com/watti-matti/HA-spot-price-predictor">GitHub</a>
+  spot-price-predictor | Segment-hierarchical QRidge |
+  <a href="https://github.com/watti-matti/spot-price-predictor">GitHub</a>
 </footer>
 
 <script>

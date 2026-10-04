@@ -70,28 +70,17 @@ the first weeks and converges toward the warm-state target.
 A sample-week illustration of forecast vs realised is at
 [`studies/results/figures/spot_price_forecast_sample_week.png`](figures/spot_price_forecast_sample_week.png).
 
-Additional supporting analyses on the branch:
-
-- [`exp_pv_scenarios_backtest.md`](exp_pv_scenarios_backtest.md) — Phase A PV
-  cloud-bootstrap validation. 91.7 % realised coverage at the 90 % band target on
-  a 360-day held-out walk-forward.
-- [`exp_pv_aware_cvar_backtest.md`](exp_pv_aware_cvar_backtest.md) — annual back-test
-  on 1211 days using the user's real consumption shape; quantifies the per-day
-  CVaR and the optimisation-yield gap between flat-baseload and shaped
-  consumption.
-- [`exp_share_by_rank.md`](exp_share_by_rank.md) — empirical share-by-rank
-  validation. On 958 days of post-PV data the rank-shift concentration ratio is
-  1.8× (top-4-cheapest receives 17.7 % of deferrable mass; bottom-4-most-expensive
-  receives 10.0 %). Strongest in winter (2.0×); weakest in summer (0.7× reverse).
-- [`exp_bootstrap_learning_curve.md`](exp_bootstrap_learning_curve.md) — bootstrap
-  learning curve. The share-by-rank signal converges within 14 days; absolute
-  baseline takes a full year (or HDH-regression bootstrap if a user is willing).
+The supporting back-tests (PV-scenario coverage, PV-aware CVaR, share-by-rank,
+bootstrap learning curve) ran on one private household's consumption and are
+not published. The scripts in `studies/` (`exp_pv_scenarios_backtest.py`,
+`exp_pv_aware_cvar_backtest.py`, `exp_share_by_rank.py`,
+`exp_bootstrap_learning_curve.py`) reproduce them on your own data; the profile
+they read stays under the gitignored `studies/_private/`.
 
 ## Architectural plans landed on the branch
 
 For future-self reference and for downstream consumers:
 
-- [`pv_adjusted_price_plan.md`](pv_adjusted_price_plan.md) — parent plan.
 - [`pv_adjusted_price_coupling_rules.md`](pv_adjusted_price_coupling_rules.md) —
   coupling rules R1–R7 that constrain how the predictor / planner / EMA module
   interact to avoid feedback oscillation.

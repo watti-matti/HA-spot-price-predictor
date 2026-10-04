@@ -693,7 +693,7 @@ post-hoc; no guarantee MSE minimization maximizes rank accuracy.</li>
 </div>
 
 <footer>Duration-Sorted Price Distribution | Ridge + PAVA |
-  <a href="https://github.com/watti-matti/HA-spot-price-predictor">GitHub</a></footer>
+  <a href="https://github.com/watti-matti/spot-price-predictor">GitHub</a></footer>
 
 <script>
 const D = ''' + chart_json + ''';

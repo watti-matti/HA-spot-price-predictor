@@ -24,33 +24,35 @@ sys.path.insert(0, str(REPO / "custom_components" / "spot_price_predictor"))
 
 import solar_clear_sky as scs  # noqa: E402
 
+from .reference_location import REF_LAT, REF_LON  # noqa: E402
+
 
 # ── Solar geometry ─────────────────────────────────────────────────
 
 
 def test_zenith_cos_is_zero_at_night() -> None:
-    """At Helsinki midnight in December the sun is well below horizon."""
+    """At midnight in December the sun is well below horizon."""
     ts = datetime(2024, 12, 21, 0, 0, tzinfo=timezone.utc)
-    cz = scs.solar_zenith_cos(ts, lat_deg=60.17, lon_deg=24.94)
+    cz = scs.solar_zenith_cos(ts, lat_deg=REF_LAT, lon_deg=REF_LON)
     assert cz == 0.0
 
 
 def test_zenith_cos_is_positive_at_local_noon_summer() -> None:
-    """At Helsinki summer-solstice solar noon (~10 UTC) the sun is high."""
+    """At summer-solstice solar noon (~10 UTC) the sun is high."""
     ts = datetime(2024, 6, 21, 10, 0, tzinfo=timezone.utc)
-    cz = scs.solar_zenith_cos(ts, lat_deg=60.17, lon_deg=24.94)
-    # Max possible cos(z) at lat=60.17 with decl=+23.45 is cos(60.17 - 23.45)
-    # ≈ 0.802. Allow noon to be near this.
+    cz = scs.solar_zenith_cos(ts, lat_deg=REF_LAT, lon_deg=REF_LON)
+    # Max possible cos(z) at lat=61.52 with decl=+23.45 is cos(61.52 - 23.45)
+    # ≈ 0.787. Allow noon to be near this.
     assert cz == pytest.approx(0.80, abs=0.05)
 
 
-def test_zenith_cos_higher_in_summer_than_winter_at_helsinki_noon() -> None:
+def test_zenith_cos_higher_in_summer_than_winter_at_noon() -> None:
     summer = scs.solar_zenith_cos(
-        datetime(2024, 6, 21, 10, 0, tzinfo=timezone.utc), 60.17, 24.94)
+        datetime(2024, 6, 21, 10, 0, tzinfo=timezone.utc), REF_LAT, REF_LON)
     winter = scs.solar_zenith_cos(
-        datetime(2024, 12, 21, 10, 0, tzinfo=timezone.utc), 60.17, 24.94)
+        datetime(2024, 12, 21, 10, 0, tzinfo=timezone.utc), REF_LAT, REF_LON)
     assert summer > winter
-    assert winter < 0.2  # Helsinki winter noon: sun barely above horizon
+    assert winter < 0.2  # winter noon: sun barely above horizon
 
 
 # ── Haurwitz GHI ────────────────────────────────────────────────────
@@ -96,11 +98,11 @@ def test_ineichen_perez_at_helper_uses_monthly_climatology() -> None:
     """The at-helper looks up the bundled Linke climatology by month."""
     ts_jan = datetime(2024, 1, 15, 12, 0, tzinfo=timezone.utc)
     ts_jul = datetime(2024, 7, 15, 12, 0, tzinfo=timezone.utc)
-    g_jan = scs.ineichen_perez_ghi_at(ts_jan, 60.17, 24.94)
-    g_jul = scs.ineichen_perez_ghi_at(ts_jul, 60.17, 24.94)
+    g_jan = scs.ineichen_perez_ghi_at(ts_jan, REF_LAT, REF_LON)
+    g_jul = scs.ineichen_perez_ghi_at(ts_jul, REF_LAT, REF_LON)
     # Even though July has higher turbidity, sun is much higher → bigger GHI.
     assert g_jul > g_jan
-    # And winter Helsinki noon GHI should be very small (~few tens of W/m²)
+    # And winter noon GHI should be very small (~few tens of W/m²)
     assert g_jan < 200.0
 
 
@@ -114,17 +116,17 @@ def test_clear_sky_series_shape_and_dtype() -> None:
          np.datetime64("2024-12-21T10:00")],
         dtype="datetime64[ns]",
     )
-    out = scs.clear_sky_series(ts, lat_deg=60.17, lon_deg=24.94,
+    out = scs.clear_sky_series(ts, lat_deg=REF_LAT, lon_deg=REF_LON,
                                model="haurwitz")
     assert out.shape == (3,)
     assert out.dtype == float
     assert out[0] > 100.0  # summer morning has plenty of sun
-    assert out[2] < 100.0  # winter morning Helsinki has very little
+    assert out[2] < 100.0  # winter morning has very little
 
 
 def test_clear_sky_series_ineichen_runs() -> None:
     ts = np.array([np.datetime64("2024-06-21T12:00")], dtype="datetime64[ns]")
-    out = scs.clear_sky_series(ts, 60.17, 24.94, model="ineichen")
+    out = scs.clear_sky_series(ts, REF_LAT, REF_LON, model="ineichen")
     assert out.shape == (1,)
     assert out[0] > 0.0
 
@@ -132,7 +134,7 @@ def test_clear_sky_series_ineichen_runs() -> None:
 def test_clear_sky_series_rejects_unknown_model() -> None:
     ts = np.array([np.datetime64("2024-06-21T12:00")], dtype="datetime64[ns]")
     with pytest.raises(ValueError):
-        scs.clear_sky_series(ts, 60.17, 24.94, model="bogus")
+        scs.clear_sky_series(ts, REF_LAT, REF_LON, model="bogus")
 
 
 # ── Cloudiness modulator ────────────────────────────────────────────
@@ -178,7 +180,7 @@ def _toy_artifact() -> dict:
         gain=0.001,         # MW per (W/m²) of capacity-weighted GHI
         capacity_ref_mw=1500.0,
         sites=[
-            {"name": "Helsinki", "lat": 60.17, "lon": 24.94,
+            {"name": "Reference", "lat": REF_LAT, "lon": REF_LON,
              "solar_weight": 0.5},
             {"name": "Lapland",  "lat": 67.30, "lon": 23.80,
              "solar_weight": 0.5},
@@ -221,7 +223,7 @@ def test_predict_solar_mw_is_zero_at_night() -> None:
     pred = scs.predict_solar_mw(ts, cloud_cover_pct=np.array([10.0, 80.0]),
                                 artifact=art)
     # Intercept is +10 (positive); both predictions sit at the intercept
-    # because the sun is below the horizon at both Helsinki and Lapland.
+    # because the sun is below the horizon at both sites.
     assert pred[0] == pytest.approx(10.0, abs=1e-6)
     assert pred[1] == pytest.approx(10.0, abs=1e-6)
 
