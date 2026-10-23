@@ -21,6 +21,7 @@ Output:
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -65,7 +66,14 @@ ARTIFACT_PATH = (REPO / "custom_components" / "spot_price_predictor"
 # 2022 inflates the seasonal climatology and injects a large positive
 # (over-prediction) bias; 2024-only starves the fit. Re-test this cutoff
 # when the crisis period ages out of the store's rolling window.
-PRICE_WINDOW_START   = pd.Timestamp("2023-01-01", tz="UTC")
+# Overridable so the cutoff can be RE-TESTED without editing this file —
+# the "re-test when the crisis ages out" note above was unactionable
+# while the value was hard-coded, and a study varying the training start
+# silently got 2023-01 regardless of what it asked for (which invalidated
+# one such experiment on 2026-10-17 before the identical row counts gave
+# it away).
+PRICE_WINDOW_START = pd.Timestamp(
+    os.environ.get("SPP_PRICE_WINDOW_START", "2023-01-01"), tz="UTC")
 WEATHER_WINDOW_START = pd.Timestamp("2018-01-01", tz="UTC")
 # Dynamic: train through the freshest data in the store. (Was a hard-coded
 # 2026-04-28, which silently capped the seasonal + spike models.)
