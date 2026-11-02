@@ -148,7 +148,18 @@ def main() -> None:
     print(f"  frame {idx[0].date()} .. {idx[-1].date()}  ({n:,} rows)")
 
     extra = load_grid_extra(["ntc_se3_fi_mw", "flow_fi_se3_mw",
-                             "wind_actual_mw"], idx)
+                             "flow_fi_se1_mw", "wind_actual_mw"], idx)
+
+    # Import from Sweden, positive = flowing INTO Finland. The flow is
+    # endogenous (price and flow clear together), so it is not a causal
+    # regressor on its own. What IS informative is the daily CEILING:
+    # when the link is derated, no hour of that day can import more than
+    # the derated limit, whatever the price. `imp_cap_gw` is that ceiling.
+    imp_gw = (-(extra["flow_fi_se3_mw"].values
+                + extra["flow_fi_se1_mw"].values)) / 1000.0
+    imp_s = pd.Series(imp_gw, index=idx)
+    imp_cap_gw = imp_s.resample("D").max().reindex(
+        idx, method="ffill").values
 
     fi = df["fi"].values
     se3 = df["se3"].values
@@ -227,9 +238,12 @@ def main() -> None:
         "+ congestion": (["nuc_def_gw", "resid_load_gw", "cong"],),
         "+ SE3 NTC (lag 24 h)": (["nuc_def_gw", "resid_load_gw", "cong",
                                   "ntc_lag24"],),
+        "+ import ceiling": (["nuc_def_gw", "resid_load_gw",
+                              "imp_cap_gw"],),
     }
     cols = {"nuc_def_gw": nuc_def_gw, "resid_load_gw": resid_load_gw,
             "cong": cong, "ntc_lag24": ntc_lag24,
+            "imp_cap_gw": imp_cap_gw,
             "is_wd": is_wd, "is_hol": is_hol}
     out: dict = {"episodes": ep_rows, "sensitivity": {}}
     for label, (names,) in specs.items():
@@ -334,6 +348,7 @@ def main() -> None:
     r["resid"] = r.act - r.pred          # > 0 = model UNDER-predicts
     aux = pd.DataFrame({"nuc_def_gw": nuc_def_gw, "cong": cong,
                         "resid_load_gw": resid_load_gw,
+                        "imp_cap_gw": imp_cap_gw, "imp_gw": imp_gw,
                         "spread": spread}, index=idx)
     r = r.join(aux, on="t")
     print(f"\n  eval {r.t.min():%Y-%m} .. {r.t.max():%Y-%m}   "
@@ -346,7 +361,9 @@ def main() -> None:
                          ("deficit + congestion",
                           ["nuc_def_gw", "cong"]),
                          ("deficit + congestion + residual load",
-                          ["nuc_def_gw", "cong", "resid_load_gw"])):
+                          ["nuc_def_gw", "cong", "resid_load_gw"]),
+                         ("deficit + residual load + import ceiling",
+                          ["nuc_def_gw", "resid_load_gw", "imp_cap_gw"])):
         X = np.column_stack([np.ones(len(r))]
                             + [r[c].values for c in names])
         beta, se, t, r2, nn = hac_ols(r.resid.values, X)
@@ -427,6 +444,57 @@ def main() -> None:
             "mean_act": float(seg.act.mean()),
             "mean_pred": float(seg.pred.mean()),
             "bias": float((seg.pred - seg.act).mean())}
+
+    print("\n  model residual by SE1+SE3 import ceiling (GW):")
+    bc = pd.cut(r.imp_cap_gw, [-9, 0.6, 1.0, 1.4, 1.8, 9],
+                labels=["<0.6", "0.6-1.0", "1.0-1.4", "1.4-1.8", ">1.8"])
+    gi = r.groupby(bc, observed=True).agg(
+        hours=("resid", "size"), mean_act=("act", "mean"),
+        bias=("resid", lambda s: -s.mean()),
+        mae=("resid", lambda s: s.abs().mean()))
+    print(gi.round(2).to_string())
+    out["by_import_ceiling"] = json.loads(gi.to_json(orient="index"))
+
+    # ---------------------------------------------------- Part E
+    # The derating is a near-natural experiment: within a single day the
+    # nuclear fleet and the load ramp move slowly and smoothly, so a step
+    # in the import limit is close to the only thing that changes.
+    print("\n" + "=" * 78)
+    print("E. THE LIVE DERATING — one day, hour by hour")
+    print("=" * 78)
+    # Read the store DIRECTLY here: build_dataframe slices prices at
+    # `WINDOW_END = now().floor("D")`, so the analysis frame stops at
+    # midnight and cannot contain today's hours — which are the ones the
+    # live derating is in.
+    gg = pd.read_parquet(OUTPUT_DIR / "fi_grid_data.parquet")
+    pp = pd.read_parquet(OUTPUT_DIR / "fi_prices.parquet")["price_eur_mwh"]
+    nn = pd.read_parquet(OUTPUT_DIR / "fi_neighbor_prices.parquet"
+                         ).resample("1h").mean()
+    gnuc = gg["nuclear_mw"] * NUC_CAP_MW
+    gdef = (gnuc.rolling("90D", min_periods=200).max() - gnuc).clip(lower=0)
+    tab = pd.DataFrame({
+        "fi": pp, "se3": nn["se3"], "nuc_mw": gnuc, "def_mw": gdef,
+        "rl_gw": (gg["consumption_mw"] - gg["wind_forecast_mw"]
+                  - gg["solar_forecast_mw"]) / 1000.0,
+        "wind_gw": gg["wind_forecast_mw"] / 1000.0,
+        "imp_se3_gw": -gg["flow_fi_se3_mw"] / 1000.0,
+        "imp_se1_gw": -gg["flow_fi_se1_mw"] / 1000.0,
+        "ntc_free_mw": gg["ntc_se3_fi_mw"],
+    }).dropna(subset=["fi"])
+    tab = tab.loc[str(tab.index[-1].date())]
+    print(tab.round(2).to_string())
+    if len(tab) > 10:
+        pre = tab.iloc[2:6].mean()
+        post = tab.iloc[6:16].mean()
+        print("\n  step, mean of hours 02-05 UTC vs 06-15 UTC:")
+        for c in ("fi", "se3", "nuc_mw", "def_mw", "rl_gw", "wind_gw",
+                  "imp_se3_gw", "imp_se1_gw"):
+            print(f"    {c:12s} {pre[c]:+9.2f} -> {post[c]:+9.2f}   "
+                  f"delta {post[c] - pre[c]:+9.2f}")
+        out["live_step"] = {c: {"pre": float(pre[c]), "post": float(post[c])}
+                            for c in tab.columns}
+    out["live_derating_day"] = json.loads(
+        tab.reset_index().to_json(orient="records", date_format="iso"))
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     f = RESULTS / "exp_outage_response.json"
