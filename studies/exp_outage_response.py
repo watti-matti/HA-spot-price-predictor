@@ -330,6 +330,7 @@ def main() -> None:
                 else:
                     keep.append((tt, p, hh, a))
             pending = keep
+            pr_raw = pr.copy()          # L1+L2 only, no adaptive state
             pr = np.array([corrector.correct(p, int(hh))
                            for p, hh in zip(pr, utc_hour[sl])])
             # Only the first 24 h: origins are daily, so this is the
@@ -340,12 +341,13 @@ def main() -> None:
                 if np.isfinite(a):
                     pending.append((tt, float(p), int(hh), float(a)))
             rows.append(pd.DataFrame({
-                "t": idx[sl], "pred": pr, "act": fi[sl],
+                "t": idx[sl], "pred": pr, "pred_raw": pr_raw, "act": fi[sl],
                 "lead_d": np.minimum((np.arange(1, HORIZON + 1) - 1) // 24
                                      + 1, 8)}))
 
     r = pd.concat(rows, ignore_index=True)
     r["resid"] = r.act - r.pred          # > 0 = model UNDER-predicts
+    r["resid_raw"] = r.act - r.pred_raw  # structural only, no adaptive state
     aux = pd.DataFrame({"nuc_def_gw": nuc_def_gw, "cong": cong,
                         "resid_load_gw": resid_load_gw,
                         "imp_cap_gw": imp_cap_gw, "imp_gw": imp_gw,
@@ -357,32 +359,49 @@ def main() -> None:
 
     # One observation per origin-day is not needed here: HAC(168) over the
     # hourly panel is the same convention Part B uses.
-    for label, names in (("deficit alone", ["nuc_def_gw"]),
-                         ("deficit + congestion",
-                          ["nuc_def_gw", "cong"]),
-                         ("deficit + congestion + residual load",
-                          ["nuc_def_gw", "cong", "resid_load_gw"]),
-                         ("deficit + residual load + import ceiling",
-                          ["nuc_def_gw", "resid_load_gw", "imp_cap_gw"])):
-        X = np.column_stack([np.ones(len(r))]
-                            + [r[c].values for c in names])
-        beta, se, t, r2, nn = hac_ols(r.resid.values, X)
-        print(f"\n  residual ~ {label}   (R2 {r2:.3f}, n {nn:,})")
-        print(f"    {'intercept':20s} {beta[0]:+9.2f}  se {se[0]:6.2f}  "
-              f"t {t[0]:+7.2f}")
-        for j, c in enumerate(names, start=1):
-            print(f"    {c:20s} {beta[j]:+9.2f}  se {se[j]:6.2f}  "
-                  f"t {t[j]:+7.2f}")
-        out.setdefault("residual_loading", {})[label] = {
-            "r2": float(r2),
-            **{c: {"beta": float(beta[j]), "se": float(se[j]),
-                   "t": float(t[j])} for j, c in enumerate(names, start=1)}}
+    # Both targets, identical rows. `resid` carries the per-hour bias
+    # corrector, `resid_raw` is L1+L2 alone. The corrector is a recursive
+    # EMA over recent error (half-life 3 d) — it removes an OFFSET and
+    # explains no dynamics, so if the congestion loading were an artifact
+    # of adaptive state it would differ sharply between the two columns.
+    # L3 AR(1) and the DtACI fan chart are absent by construction: this
+    # harness never applies AR(1), and DtACI only writes interval bands
+    # (`dtaci_integration.attach_dk_intervals`), never the point.
+    for target, tlabel in (("resid_raw", "L1+L2 ONLY (no adaptive state)"),
+                           ("resid", "+ per-hour bias corrector")):
+        print(f"\n  --- {tlabel} ---   MAE "
+              f"{r[target].abs().mean():.2f}   bias "
+              f"{-r[target].mean():+.2f}")
+        for label, names in (("deficit alone", ["nuc_def_gw"]),
+                             ("deficit + congestion",
+                              ["nuc_def_gw", "cong"]),
+                             ("deficit + congestion + residual load",
+                              ["nuc_def_gw", "cong", "resid_load_gw"]),
+                             ("deficit + residual load + import ceiling",
+                              ["nuc_def_gw", "resid_load_gw",
+                               "imp_cap_gw"])):
+            X = np.column_stack([np.ones(len(r))]
+                                + [r[c].values for c in names])
+            beta, se, t, r2, nn = hac_ols(r[target].values, X)
+            print(f"\n  {target} ~ {label}   (R2 {r2:.3f}, n {nn:,})")
+            print(f"    {'intercept':20s} {beta[0]:+9.2f}  se {se[0]:6.2f}  "
+                  f"t {t[0]:+7.2f}")
+            for j, c in enumerate(names, start=1):
+                print(f"    {c:20s} {beta[j]:+9.2f}  se {se[j]:6.2f}  "
+                      f"t {t[j]:+7.2f}")
+            out.setdefault("residual_loading", {})[f"{target}|{label}"] = {
+                "r2": float(r2),
+                **{c: {"beta": float(beta[j]), "se": float(se[j]),
+                       "t": float(t[j])} for j, c in enumerate(names,
+                                                               start=1)}}
 
     print("\n  model residual by nuclear-deficit bucket:")
     b = pd.cut(r.nuc_def_gw, [-0.01, 0.3, 0.8, 1.3, 1.8, 9.9],
                labels=["<0.3", "0.3-0.8", "0.8-1.3", "1.3-1.8", ">1.8"])
     gb = r.groupby(b, observed=True).agg(
         hours=("resid", "size"), mean_act=("act", "mean"),
+        bias_raw=("resid_raw", lambda s: -s.mean()),
+        mae_raw=("resid_raw", lambda s: s.abs().mean()),
         bias=("resid", lambda s: -s.mean()), mae=("resid",
                                                   lambda s: s.abs().mean()))
     print(gb.round(2).to_string())
@@ -392,6 +411,8 @@ def main() -> None:
     gc = r.groupby("cong", observed=True).agg(
         hours=("resid", "size"), mean_act=("act", "mean"),
         mean_spread=("spread", "mean"),
+        bias_raw=("resid_raw", lambda s: -s.mean()),
+        mae_raw=("resid_raw", lambda s: s.abs().mean()),
         bias=("resid", lambda s: -s.mean()),
         mae=("resid", lambda s: s.abs().mean()))
     print(gc.round(2).to_string())
@@ -405,7 +426,7 @@ def main() -> None:
     onsets = [a for a, _, h in big if a >= EVAL_START + pd.Timedelta(days=20)]
     print(f"\n  {len(onsets)} onsets inside the eval window")
     print(f"\n  {'day':>5s} {'episodes':>9s} {'hours':>7s} "
-          f"{'mean act':>9s} {'bias':>8s} {'MAE':>8s}")
+          f"{'mean act':>9s} {'bias raw':>9s} {'bias':>8s} {'MAE':>8s}")
     dyn = {}
     for dday in range(-3, 15):
         parts = []
@@ -420,11 +441,12 @@ def main() -> None:
         s = pd.concat(parts)
         dyn[dday] = {"episodes": len(parts), "hours": int(len(s)),
                      "mean_act": float(s.act.mean()),
+                     "bias_raw": float(-s.resid_raw.mean()),
                      "bias": float(-s.resid.mean()),
                      "mae": float(s.resid.abs().mean())}
         print(f"  {dday:+5d} {len(parts):9d} {len(s):7,d} "
-              f"{s.act.mean():9.1f} {-s.resid.mean():+8.2f} "
-              f"{s.resid.abs().mean():8.2f}")
+              f"{s.act.mean():9.1f} {-s.resid_raw.mean():+9.2f} "
+              f"{-s.resid.mean():+8.2f} {s.resid.abs().mean():8.2f}")
     out["onset_dynamics"] = dyn
 
     # The live episode, hour by hour at daily resolution.
