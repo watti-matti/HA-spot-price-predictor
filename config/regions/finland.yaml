@@ -518,3 +518,59 @@ duration_model:
     # v2.2: net-load aggregates per segment
     - net_load_mean          # Mean net_load_gw in segment hours
     - net_load_squared_mean  # Mean (net_load_gw - 6)^2 in segment hours
+
+# ─── Day-ahead available transfer capacity (ENTSO-E Transparency) ────
+#
+# The capacity the market SEES before the day-ahead gate, per ordered
+# pair of bidding zones (article 11.1, documentType A61 with
+# contract_MarketAgreement.Type A01).
+#
+# Why not Fingrid: the FI<->SE day-ahead capacity datasets ended
+# 2024-10-29 and FI<->EE ended 2026-10-18. Only intraday remains, which
+# is free capacity AFTER the auction — a consequence of clearing, not an
+# input to it, and measured useless ex ante (corr +0.031 with congestion
+# once lagged). Reconstructing it from realised flow plus remaining
+# intraday capacity was tried and rejected: 34 % of FI-SE3 hours come
+# out negative. See src/entsoe_capacity.py.
+#
+# Requires ENTSOE_API_TOKEN (free, issued on request). Absent token =>
+# the source is skipped and nothing else changes.
+transfer_capacity_source:
+  name: "entsoe_forecasted_transfer_capacity_day_ahead"
+  env_key: "ENTSOE_API_TOKEN"
+
+  # EIC bidding-zone codes. Verified against the entsoe-py mapping
+  # table; a wrong code returns an empty document rather than an error,
+  # so these are worth checking before blaming the fetcher.
+  zones:
+    FI:  "10YFI-1--------U"
+    SE1: "10Y1001A1001A44P"
+    SE3: "10Y1001A1001A46L"
+    EE:  "10Y1001A1001A39I"
+
+  # `from` -> `to` is the DIRECTION OF POWER FLOW, so FI<-SE3 import
+  # capacity is {from: SE3, to: FI}. The fetcher maps that onto
+  # in_Domain = importing zone, out_Domain = exporting zone.
+  #
+  # FI-NO4 is deliberately absent: realised flow averages -32 MW with a
+  # 100 MW maximum, so it cannot move a price and would only add a
+  # column to maintain.
+  borders:
+    - from: "SE3"
+      to:   "FI"
+      feature_name: "atc_se3_fi_mw"
+    - from: "FI"
+      to:   "SE3"
+      feature_name: "atc_fi_se3_mw"
+    - from: "SE1"
+      to:   "FI"
+      feature_name: "atc_se1_fi_mw"
+    - from: "FI"
+      to:   "SE1"
+      feature_name: "atc_fi_se1_mw"
+    - from: "EE"
+      to:   "FI"
+      feature_name: "atc_ee_fi_mw"
+    - from: "FI"
+      to:   "EE"
+      feature_name: "atc_fi_ee_mw"

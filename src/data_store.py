@@ -38,6 +38,7 @@ import yaml
 from src.data_sources import (
     fetch_prices, fetch_weather, fetch_neighbor_prices, fetch_grid_data,
 )
+from src.entsoe_capacity import fetch_transfer_capacity
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +54,12 @@ SOURCES: dict[str, tuple[str, str]] = {
     "weather":  ("fi_weather.parquet",         "Open-Meteo historical-forecast (7 FI sites, weighted)"),
     "neighbor": ("fi_neighbor_prices.parquet", "elprisetjustnu SE1/SE3 + Elering EE"),
     "grid":     ("fi_grid_data.parquet",       "Fingrid 188/165/246/247/267"),
+    # Day-ahead ATC. Its own file, not a column in the grid parquet, so
+    # that a missing ENTSO-E token cannot shorten or gap the Fingrid
+    # frame — `build_dataframe` inner-joins and `dropna()`s, and a
+    # half-populated column there would silently truncate every study.
+    "capacity": ("fi_transfer_capacity.parquet",
+                 "ENTSO-E A61 day-ahead transfer capacity (FI borders)"),
 }
 
 
@@ -123,6 +130,8 @@ def _fetch(name: str, config: dict, s: datetime, e: datetime) -> pd.DataFrame | 
         return _as_frame(fetch_neighbor_prices(config, s, e))
     if name == "grid":
         return _as_frame(fetch_grid_data(config, s, e))
+    if name == "capacity":
+        return _as_frame(fetch_transfer_capacity(config, s, e))
     return None
 
 
@@ -136,16 +145,21 @@ def _merge(existing: pd.DataFrame | None, parts: list[pd.DataFrame]) -> pd.DataF
 def _expected_columns(name: str, config: dict) -> list[str]:
     """Columns a source should produce, per the region config.
 
-    Only `grid` is config-driven — its series are declared one by one in
-    `grid_sources`, so the config is the authority on what the parquet
-    ought to contain. The other sources have fixed schemas, and an empty
-    list means "do not column-check", which keeps this conservative:
-    a wrong answer here would force a needless full refetch.
+    `grid` and `capacity` are config-driven — their series are declared
+    one by one in `grid_sources` / `transfer_capacity_source.borders`,
+    so the config is the authority on what the parquet ought to contain.
+    The other sources have fixed schemas, and an empty list means "do
+    not column-check", which keeps this conservative: a wrong answer
+    here would force a needless full refetch.
     """
-    if name != "grid":
-        return []
-    return [s["feature_name"] for s in config.get("grid_sources", [])
-            if s.get("feature_name")]
+    if name == "grid":
+        return [s["feature_name"] for s in config.get("grid_sources", [])
+                if s.get("feature_name")]
+    if name == "capacity":
+        block = config.get("transfer_capacity_source") or {}
+        return [b["feature_name"] for b in block.get("borders", [])
+                if b.get("feature_name")]
+    return []
 
 
 # ── public API ──────────────────────────────────────────────────────
