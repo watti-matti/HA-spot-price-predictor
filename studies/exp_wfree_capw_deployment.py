@@ -87,12 +87,18 @@ LAG = 168
 STC = 1000.0
 
 CONFIGS = {
-    "SHIPPED": (DATA / "seasonal_components_default.json",
-                DATA / "spike_model_default.json"),
+    # The PRE-v2.19.0 artifacts, pinned in output/ rather than read from
+    # data/. Once the candidate is promoted, data/ IS the candidate, and
+    # pointing here at data/ silently compares the model against itself —
+    # which happened, and reported +0.00 % in every bucket. Regenerate
+    # with:
+    #   git show <pre-promotion commit>:custom_components/spot_price_predictor/data/<f> > output/<f>_prev.json
+    "SHIPPED": (OUT / "seasonal_components_prev.json",
+                OUT / "spike_model_prev.json"),
     "FRESH_BLIND": (OUT / "seasonal_components_fresh_blind.json",
                     OUT / "spike_model_fresh_blind.json"),
-    "WFREE_CAPW": (OUT / "seasonal_components_wfree_capw.json",
-                   OUT / "spike_model_wfree_capw.json"),
+    "WFREE_CAPW": (DATA / "seasonal_components_default.json",
+                   DATA / "spike_model_default.json"),
 }
 
 
@@ -119,6 +125,23 @@ def main() -> None:
               "  python studies/build_wfree_capw_artifacts.py --mode blind\n"
               "  python studies/build_wfree_capw_artifacts.py --mode wfree")
         raise SystemExit(3)
+
+    # Two configurations pointing at the same bytes compare a model
+    # against itself and report a flat 0 % — easy to mistake for "the
+    # change does nothing". Refuse instead.
+    import hashlib
+    seen: dict[str, str] = {}
+    for cfg, pair in CONFIGS.items():
+        h = hashlib.sha256(
+            b"".join(p.read_bytes() for p in pair)).hexdigest()[:16]
+        if h in seen:
+            print(f"ERROR: {cfg} and {seen[h]} are byte-identical "
+                  f"({h}). Comparing a model against itself. If the "
+                  f"candidate was promoted into data/, re-extract the "
+                  f"previous artifacts into output/*_prev.json from the "
+                  f"pre-promotion commit.")
+            raise SystemExit(4)
+        seen[h] = cfg
 
     df = build_dataframe()
     idx = df.index
@@ -265,6 +288,63 @@ def main() -> None:
     piv = r.pivot_table(index="month", columns="v", values="err",
                         aggfunc=lambda q: float(np.abs(q).mean()))
     print(piv.round(2).to_string())
+
+    # ---- by season -------------------------------------------------
+    # Local months, so "winter" is the Finnish heating season.
+    mon = pd.DatetimeIndex(r.t).tz_convert("Europe/Helsinki").month
+    r["season"] = np.select(
+        [np.isin(mon, [12, 1, 2]), np.isin(mon, [3, 4, 5]),
+         np.isin(mon, [6, 7, 8])],
+        ["winter Dec-Feb", "spring Mar-May", "summer Jun-Aug"],
+        default="autumn Sep-Nov")
+    print("\n  BY SEASON (MAE, EUR/MWh):")
+    print(f"  {'season':16s} {'hours':>7s} {'mean act':>9s} "
+          + "".join(f"{c:>13s}" for c in CONFIGS) + f"{'gain':>9s}")
+    out["by_season"] = {}
+    for s in ("winter Dec-Feb", "spring Mar-May", "summer Jun-Aug",
+              "autumn Sep-Nov"):
+        g = r[r.season == s]
+        if g.empty:
+            continue
+        maes = {c: float(g[g.v == c].err.abs().mean()) for c in CONFIGS}
+        gain = 100 * (maes["SHIPPED"] - maes["WFREE_CAPW"]) / maes["SHIPPED"]
+        nn = int((g.v == "SHIPPED").sum())
+        mp = float(g[g.v == "SHIPPED"].act.mean())
+        out["by_season"][s] = {**maes, "gain_pct": gain, "hours": nn}
+        print(f"  {s:16s} {nn:7,d} {mp:9.1f} "
+              + "".join(f"{maes[c]:13.2f}" for c in CONFIGS)
+              + f"{gain:+8.2f}%")
+
+    # ---- by price band ---------------------------------------------
+    # Bucketing on the PREDICTION is the operationally honest view: at
+    # forecast time that is what you hold. Bucketing on the ACTUAL adds
+    # a selection effect — an hour lands in the top bucket partly
+    # BECAUSE the model missed it — which is why the old `tail p95` row
+    # reads bias = -MAE. Both are reported.
+    EDGES = [-1e9, 0.0, 20.0, 50.0, 100.0, 200.0, 1e9]
+    NAMES = ["< 0", "0-20", "20-50", "50-100", "100-200", "> 200"]
+    for key, label in (("pred", "PREDICTED"), ("act", "ACTUAL")):
+        ref = r[r.v == "SHIPPED"].set_index("key")[key]
+        bmap = dict(zip(ref.index, pd.cut(ref, EDGES, labels=NAMES)))
+        r["band"] = r.key.map(bmap)
+        print(f"\n  BY {label} PRICE BAND (MAE, EUR/MWh):")
+        print(f"  {'band':10s} {'hours':>7s} {'mean act':>9s} "
+              + "".join(f"{c:>13s}" for c in CONFIGS) + f"{'gain':>9s}")
+        out[f"by_{key}_band"] = {}
+        for nm in NAMES:
+            g = r[r.band == nm]
+            if g.empty or (g.v == "SHIPPED").sum() < 100:
+                continue
+            maes = {c: float(g[g.v == c].err.abs().mean()) for c in CONFIGS}
+            gain = (100 * (maes["SHIPPED"] - maes["WFREE_CAPW"])
+                    / maes["SHIPPED"])
+            nn = int((g.v == "SHIPPED").sum())
+            mp = float(g[g.v == "SHIPPED"].act.mean())
+            out[f"by_{key}_band"][nm] = {**maes, "gain_pct": gain,
+                                         "hours": nn, "mean_act": mp}
+            print(f"  {nm:10s} {nn:7,d} {mp:9.1f} "
+                  + "".join(f"{maes[c]:13.2f}" for c in CONFIGS)
+                  + f"{gain:+8.2f}%")
 
     print("\n  Diebold-Mariano vs SHIPPED, paired by origin, HAC(7):")
     w = r.pivot_table(index="key", columns="v", values="err")
