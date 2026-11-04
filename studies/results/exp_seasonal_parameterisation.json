@@ -1,0 +1,69 @@
+{
+  "week_bin_years_median": 4,
+  "variants": {
+    "WEEK53": {
+      "npar": 84,
+      "replication": 0.5438725965391763,
+      "oos_resid_sd": 67.70186497256975,
+      "insample_resid_sd": 59.75838350983039,
+      "excise_max_bin_shift": 14.284876134023385,
+      "excise_curve_rmse": 3.387364905671154
+    },
+    "WEEK53_S5": {
+      "npar": 84,
+      "replication": 0.7197862563962715,
+      "oos_resid_sd": 66.22971896843204,
+      "insample_resid_sd": 62.353941263839204,
+      "excise_max_bin_shift": 3.8691318407489765,
+      "excise_curve_rmse": 1.0491973252647733
+    },
+    "WEEK53_S7": {
+      "npar": 84,
+      "replication": 0.7781896314235376,
+      "oos_resid_sd": 66.05452128886759,
+      "insample_resid_sd": 62.73129406641383,
+      "excise_max_bin_shift": 3.2025776680609517,
+      "excise_curve_rmse": 0.9428493997274886
+    },
+    "WEEK53_S9": {
+      "npar": 84,
+      "replication": 0.8214862314527096,
+      "oos_resid_sd": 65.91279619398826,
+      "insample_resid_sd": 62.97954019007093,
+      "excise_max_bin_shift": 2.4548141682727866,
+      "excise_curve_rmse": 0.8563049523144474
+    },
+    "MONTH12": {
+      "npar": 43,
+      "replication": 0.6957224535055933,
+      "oos_resid_sd": 66.12952395580517,
+      "insample_resid_sd": 62.057938874714075,
+      "excise_max_bin_shift": 1.2456183490345285,
+      "excise_curve_rmse": 0.7598513028168032
+    },
+    "FOURIER2": {
+      "npar": 36,
+      "replication": 0.9115818106159974,
+      "oos_resid_sd": 65.24298053573439,
+      "insample_resid_sd": 64.21862257874358,
+      "excise_max_bin_shift": 0.8857185656442965,
+      "excise_curve_rmse": 1.176227620438334
+    },
+    "FOURIER3": {
+      "npar": 38,
+      "replication": 0.699163220796131,
+      "oos_resid_sd": 66.2328103560186,
+      "insample_resid_sd": 62.35576515708726,
+      "excise_max_bin_shift": 0.5332851566881391,
+      "excise_curve_rmse": 0.9748102329049566
+    },
+    "TEMP_BINS": {
+      "npar": 41,
+      "replication": 0.8813597969544005,
+      "oos_resid_sd": 61.38934390963253,
+      "insample_resid_sd": 59.41056010447888,
+      "excise_max_bin_shift": 1.1761757739071754,
+      "excise_curve_rmse": 3.8244774861514186
+    }
+  }
+}
