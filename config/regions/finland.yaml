@@ -252,6 +252,17 @@ grid_sources:
   # Pre-2023-06-13 the flow series are hourly, 15-minute after; the
   # store resamples to hourly means either way.
   # --------------------------------------------------------------------
+  # STATUS AUDIT 2026-11-04, verified against the live Fingrid catalogue
+  # rather than against these comments.
+  #
+  # 38/44/39/45 are INTRADAY capacity: "the capacity left over after the
+  # day-ahead market" (Fingrid). They are a CONSEQUENCE of clearing, not
+  # an input to it, so they are inadmissible as an ex-ante price feature.
+  # Fingrid's own page for 39 also warns of "possible errors in values at
+  # moments when the day-ahead market transmission is from Finland to
+  # Sweden" — which is why 34 % of a reconstructed
+  # `import + free` ATC comes out NEGATIVE. Do not rebuild that: it was
+  # measured and rejected. Keep these as diagnostics only.
   - name: "fingrid_ntc_se1_fi"
     env_key: "FINGRID_API_KEY"
     url: "https://data.fingrid.fi/api/datasets/38/data"
@@ -272,8 +283,19 @@ grid_sources:
     url: "https://data.fingrid.fi/api/datasets/45/data"
     feature_name: "ntc_fi_se3_mw"      # intraday capacity FI -> SE3
     max_value: 1
-  # FI<->EE day-ahead capacity IS still published (112/115), so these are
-  # the only market-available-at-gate-closure capacity series we have.
+  # 112/115 are FI<->EE DAY-AHEAD capacity and are now ENDED: Fingrid
+  # publishes nothing after 2026-09-29, and the store confirms the
+  # columns stop at 2026-10-18. Retained for history only — they are no
+  # longer "the capacity series we have at gate closure", which an
+  # earlier version of this comment claimed.
+  #
+  # There is no replacement. Per-border day-ahead capacity for FI<->SE
+  # ceased on 2024-10-29 with Nordic flow-based go-live ("the capacity is
+  # no longer described at the border level" — Nordic RCC), which is why
+  # 24/25/26/27 and planned 142-145 all stop on that one date. ENTSO-E
+  # A61 is the same quantity and is equally dead for FI<->SE; Nord Pool
+  # UMM border figures were tested and contradict realised flow on ~100 %
+  # of days. See src/entsoe_capacity.py for every measurement.
   - name: "fingrid_ntc_ee_fi_da"
     env_key: "FINGRID_API_KEY"
     url: "https://data.fingrid.fi/api/datasets/112/data"
@@ -519,58 +541,3 @@ duration_model:
     - net_load_mean          # Mean net_load_gw in segment hours
     - net_load_squared_mean  # Mean (net_load_gw - 6)^2 in segment hours
 
-# ─── Day-ahead available transfer capacity (ENTSO-E Transparency) ────
-#
-# The capacity the market SEES before the day-ahead gate, per ordered
-# pair of bidding zones (article 11.1, documentType A61 with
-# contract_MarketAgreement.Type A01).
-#
-# Why not Fingrid: the FI<->SE day-ahead capacity datasets ended
-# 2024-10-29 and FI<->EE ended 2026-10-18. Only intraday remains, which
-# is free capacity AFTER the auction — a consequence of clearing, not an
-# input to it, and measured useless ex ante (corr +0.031 with congestion
-# once lagged). Reconstructing it from realised flow plus remaining
-# intraday capacity was tried and rejected: 34 % of FI-SE3 hours come
-# out negative. See src/entsoe_capacity.py.
-#
-# Requires ENTSOE_API_TOKEN (free, issued on request). Absent token =>
-# the source is skipped and nothing else changes.
-transfer_capacity_source:
-  name: "entsoe_forecasted_transfer_capacity_day_ahead"
-  env_key: "ENTSOE_API_TOKEN"
-
-  # EIC bidding-zone codes. Verified against the entsoe-py mapping
-  # table; a wrong code returns an empty document rather than an error,
-  # so these are worth checking before blaming the fetcher.
-  zones:
-    FI:  "10YFI-1--------U"
-    SE1: "10Y1001A1001A44P"
-    SE3: "10Y1001A1001A46L"
-    EE:  "10Y1001A1001A39I"
-
-  # `from` -> `to` is the DIRECTION OF POWER FLOW, so FI<-SE3 import
-  # capacity is {from: SE3, to: FI}. The fetcher maps that onto
-  # in_Domain = importing zone, out_Domain = exporting zone.
-  #
-  # FI-NO4 is deliberately absent: realised flow averages -32 MW with a
-  # 100 MW maximum, so it cannot move a price and would only add a
-  # column to maintain.
-  borders:
-    - from: "SE3"
-      to:   "FI"
-      feature_name: "atc_se3_fi_mw"
-    - from: "FI"
-      to:   "SE3"
-      feature_name: "atc_fi_se3_mw"
-    - from: "SE1"
-      to:   "FI"
-      feature_name: "atc_se1_fi_mw"
-    - from: "FI"
-      to:   "SE1"
-      feature_name: "atc_fi_se1_mw"
-    - from: "EE"
-      to:   "FI"
-      feature_name: "atc_ee_fi_mw"
-    - from: "FI"
-      to:   "EE"
-      feature_name: "atc_fi_ee_mw"

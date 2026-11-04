@@ -158,55 +158,48 @@ def test_missing_token_skips_without_network(monkeypatch):
     assert got == {}
 
 
-def test_config_declares_both_directions_for_every_border():
+def test_no_transfer_capacity_source_is_configured():
+    """The absence is deliberate and load-bearing.
+
+    Per-border day-ahead NTC for FI<->SE ceased on 2024-10-29 with
+    Nordic flow-based go-live, so A61 cannot populate it. Registering
+    the source anyway would advertise data that never arrives.
+    """
     cfg = yaml.safe_load(
         (REPO / "config" / "regions" / "finland.yaml").read_text(
             encoding="utf-8"))
-    block = cfg["transfer_capacity_source"]
-    pairs = {(b["from"], b["to"]) for b in block["borders"]}
-    for a, b in list(pairs):
-        assert (b, a) in pairs, f"{a}->{b} has no reverse direction"
-    # Every zone referenced by a border must have an EIC code, or the
-    # border is silently skipped at fetch time.
-    for b in block["borders"]:
-        assert b["from"] in block["zones"]
-        assert b["to"] in block["zones"]
-    names = [b["feature_name"] for b in block["borders"]]
-    assert len(names) == len(set(names)), "duplicate feature_name"
+    assert "transfer_capacity_source" not in cfg
 
 
-def test_eic_codes_are_plausible():
-    """EIC codes are 16 characters. A wrong one returns an EMPTY
-    document rather than an error, so a typo would look like a dead
-    border forever."""
-    cfg = yaml.safe_load(
-        (REPO / "config" / "regions" / "finland.yaml").read_text(
-            encoding="utf-8"))
-    for zone, code in cfg["transfer_capacity_source"]["zones"].items():
-        assert len(code) == 16, f"{zone}: {code!r} is {len(code)} chars"
-        assert code.startswith("10Y"), f"{zone}: {code!r}"
-
-
-def test_store_expects_the_configured_capacity_columns():
-    """`_missing_ranges` compares time coverage only, so a newly
-    configured column is never fetched unless the column check knows
-    about it. That defect already cost a silent no-op refresh once."""
+def test_store_does_not_register_a_capacity_source():
     from src.data_store import SOURCES, _expected_columns
 
     cfg = yaml.safe_load(
         (REPO / "config" / "regions" / "finland.yaml").read_text(
             encoding="utf-8"))
-    assert "capacity" in SOURCES
-    want = _expected_columns("capacity", cfg)
-    assert set(want) == {b["feature_name"] for b
-                         in cfg["transfer_capacity_source"]["borders"]}
+    assert "capacity" not in SOURCES
+    assert set(SOURCES) == {"prices", "weather", "neighbor", "grid"}
+    # The grid column check must still work — a newly configured Fingrid
+    # series is otherwise never fetched, since `_missing_ranges`
+    # compares time coverage only.
+    assert len(_expected_columns("grid", cfg)) == len(cfg["grid_sources"])
 
 
-def test_capacity_lives_in_its_own_parquet():
-    """Not a column in the grid frame: `build_dataframe` inner-joins and
-    dropna()s, so a half-covered capacity column there would truncate
-    every study silently."""
-    from src.data_store import SOURCES
+def test_dead_fingrid_capacity_datasets_are_not_claimed_as_live():
+    """The config comment used to say FI<->EE day-ahead capacity was
+    "the only market-available-at-gate-closure capacity series we have".
+    Fingrid stopped publishing 112/115 after 2026-09-29. A stale comment
+    that invites someone to build a feature on a dead series is worth a
+    test."""
+    text = (REPO / "config" / "regions" / "finland.yaml").read_text(
+        encoding="utf-8")
+    assert "the only market-available-at-gate-closure capacity" not in text
+    assert "ENDED" in text
 
-    assert SOURCES["capacity"][0] != SOURCES["grid"][0]
-    assert SOURCES["capacity"][0].endswith(".parquet")
+
+def test_fingrid_intraday_capacity_is_documented_as_post_auction():
+    """So the rejected `import + free` reconstruction is not rebuilt."""
+    text = (REPO / "config" / "regions" / "finland.yaml").read_text(
+        encoding="utf-8")
+    assert "INTRADAY capacity" in text
+    assert "NEGATIVE" in text

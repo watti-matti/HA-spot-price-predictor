@@ -1,7 +1,22 @@
 """Day-ahead available transfer capacity from ENTSO-E Transparency.
 
-WHY A NEW SOURCE
-----------------
+NOT WIRED INTO THE DATA STORE, and the reason is the point of this file.
+----------------------------------------------------------------------
+Per-border day-ahead NTC for FI<->SE **stopped existing** on
+2024-10-29, the day Nordic flow-based market coupling went live. The
+Nordic RCC states it plainly: "with the introduction of flow-based
+methodology, the capacity is no longer described at the border level."
+documentType A61 is that same quantity, so this client can only return
+FI<->SE history up to 2024-10-29, plus FI<->EE up to 2026-09-29.
+
+It is kept, with its tests, because A78 (unavailability of transmission
+infrastructure) shares the request shape and the parser, and A78 does
+have full history. If the border-capacity question is reopened, start
+from here rather than from scratch — but read the measurements below
+first, because three candidate sources have already been falsified.
+
+WHY NOT FINGRID
+---------------
 Fingrid's day-ahead capacity datasets are gone. FI<->SE ended
 2024-10-29 (datasets 24/25/26/27, and the planned series 142-145) and
 FI<->EE ended 2026-10-18 (confirmed in the store: `ntc_ee_fi_da_mw`
@@ -23,10 +38,42 @@ published BEFORE the day-ahead gate. That is the number the bidders
 themselves see, which is what makes it admissible for a market-follower
 model rather than an anti-causal peek.
 
-Needs a free security token, which ENTSO-E issues on request. Without
-it every function here returns empty, so a deployment with no token
-behaves exactly as it did before — the same contract the Fingrid
-sources follow.
+AND WHY NOT NORD POOL UMM EITHER (measured 2026-11-04)
+------------------------------------------------------
+UMMs are keyless, already fetched elsewhere in this repo, and the
+Nordic RCC says border-level reductions are still published there for
+HVDC outages. They still do not work as a capacity series:
+
+  * direction. `name` "X -> Y" carries inAreaName=X, so most FI-SE3
+    messages describe the EXPORT direction, not the import one that
+    congests.
+  * levels. Four messages overlap 2026-11-02 with availableCapacity
+    0, 200, 300 and 400 MW. Every composition rule — min, max, latest
+    published, installed minus summed unavailable — is CONTRADICTED by
+    realised flow on ~100 % of days: the link carried 1194 MW on days
+    UMM claimed 200 MW available. Mean |gap| 572-1127 MW.
+  * state. "Any active restriction" covers 1052 of ~1050 hours in the
+    test window, because one message runs 2026-05-03 to 2026-11-27, so
+    it discriminates nothing.
+  * onset. Of 11 observed low-import episodes, 8 have no UMM period
+    starting within 36 h (most are FI exporting, not derated).
+
+The messages carry the TSOs' own caveat: "our current tool for
+estimating the impact on cross-zonal exchange ... is not yet optimized
+for the flow-based capacity calculation process."
+
+Fingrid's intraday headroom was tried as a binary saturation flag too:
+lagged 24 h it gives precision 0.191 against a 0.152 base rate, a
+1.26x lift, because saturation is almost always on (recall 0.86).
+
+WHAT IS USED INSTEAD
+--------------------
+The admissible proxy that did measure up: the observed CONGESTION STATE
+carried forward (FI priced above SE3), which at a 24 h lag gives
+precision 0.454 against the same 0.152 base rate — a 3.0x lift — plus
+ex-ante residual load and nuclear deficit (corr +0.351 with
+congestion). That is what a market participant actually has at the
+gate. See `studies/exp_transfer_capacity_feature.py`.
 
 Endpoint reference: https://web-api.tp.entsoe.eu/api
 """
