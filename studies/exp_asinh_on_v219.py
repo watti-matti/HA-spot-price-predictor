@@ -89,7 +89,11 @@ def _load_bias_corrector():
 PerHourBiasCorrector = _load_bias_corrector()
 
 RESULTS = REPO / "studies" / "results"
-EVAL_START = pd.Timestamp("2025-01-01", tz="UTC")
+# Overridable, so the same script serves both eval windows. The
+# p90+/p95+ split has to reproduce on a second window before the
+# transform is worth a fingerprint reset.
+EVAL_START = pd.Timestamp(
+    os.environ.get("SPP_VST_EVAL_START", "2025-01-01"), tz="UTC")
 TRAIN_FROM = pd.Timestamp("2023-01-01", tz="UTC")
 HORIZON = 170
 ORIGIN_HOUR = 6
@@ -293,7 +297,8 @@ def main() -> None:
     print(f"\n  {'variant':19s} {'MAE':>7s} {'bias':>8s} {'p90+':>8s} "
           f"{'p95+':>8s} {'RMSE':>7s} {'MAEraw':>8s} {'p90+raw':>9s} "
           f"{'vs V219':>9s}")
-    out: dict = {"s2_mean": s2m, "jensen_factor": float(np.exp(s2m / 2))}
+    out: dict = {"s2_mean": s2m, "jensen_factor": float(np.exp(s2m / 2)),
+                 "eval_start": str(EVAL_START.date())}
     for v in VARIANTS:
         g = r[r.v == v]
         if g.empty:
@@ -360,7 +365,8 @@ def main() -> None:
     print("    (|t| > 1.96 is the 5 % two-sided bar; d > 0 beats V219)")
 
     RESULTS.mkdir(parents=True, exist_ok=True)
-    f = RESULTS / "exp_asinh_on_v219.json"
+    f = RESULTS / (f"exp_asinh_on_v219_"
+                   f"{EVAL_START:%Y%m}.json")
     f.write_text(json.dumps(out, indent=2, default=str), encoding="utf-8")
     print(f"\n  -> {f.relative_to(REPO)}")
 
