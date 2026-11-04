@@ -38,6 +38,7 @@ import yaml
 from src.data_sources import (
     fetch_prices, fetch_weather, fetch_neighbor_prices, fetch_grid_data,
 )
+from src.jao_flowbased import fetch_flowbased_capacity
 
 logger = logging.getLogger(__name__)
 
@@ -53,14 +54,18 @@ SOURCES: dict[str, tuple[str, str]] = {
     "weather":  ("fi_weather.parquet",         "Open-Meteo historical-forecast (7 FI sites, weighted)"),
     "neighbor": ("fi_neighbor_prices.parquet", "elprisetjustnu SE1/SE3 + Elering EE"),
     "grid":     ("fi_grid_data.parquet",       "Fingrid 188/165/246/247/267"),
+    # Transfer capacity as the auction sees it. Its OWN parquet, never a
+    # column in the grid frame: history starts at flow-based go-live
+    # (2024-11-01) while the grid frame reaches back to 2021, and
+    # `build_dataframe` inner-joins then dropna()s — a short column
+    # there would silently truncate every study to two years.
+    "flowbased": ("fi_flowbased.parquet",
+                  "JAO Nordic flow-based DA limits (maxNetPos/maxExchanges)"),
 }
-# NO day-ahead transfer-capacity source, deliberately. Per-border
-# day-ahead NTC for FI<->SE stopped existing on 2024-10-29, when Nordic
-# flow-based market coupling went live: "with the introduction of
-# flow-based methodology, the capacity is no longer described at the
-# border level" (Nordic RCC). Every candidate was tested and rejected —
-# see `src/entsoe_capacity.py` for the measurements. Registering a
-# source that cannot deliver only invites someone to wire it in.
+# Per-border day-ahead NTC is NOT here, and that is deliberate: it
+# stopped existing on 2024-10-29 with flow-based go-live. Four
+# replacements were measured and rejected before the flow-based domain
+# above was adopted — see `src/entsoe_capacity.py` for those numbers.
 
 
 # ── helpers ─────────────────────────────────────────────────────────
@@ -130,6 +135,8 @@ def _fetch(name: str, config: dict, s: datetime, e: datetime) -> pd.DataFrame | 
         return _as_frame(fetch_neighbor_prices(config, s, e))
     if name == "grid":
         return _as_frame(fetch_grid_data(config, s, e))
+    if name == "flowbased":
+        return _as_frame(fetch_flowbased_capacity(config, s, e))
     return None
 
 
@@ -143,16 +150,21 @@ def _merge(existing: pd.DataFrame | None, parts: list[pd.DataFrame]) -> pd.DataF
 def _expected_columns(name: str, config: dict) -> list[str]:
     """Columns a source should produce, per the region config.
 
-    Only `grid` is config-driven — its series are declared one by one in
-    `grid_sources`, so the config is the authority on what the parquet
-    ought to contain. The other sources have fixed schemas, and an empty
-    list means "do not column-check", which keeps this conservative:
-    a wrong answer here would force a needless full refetch.
+    `grid` and `flowbased` are config-driven — their series are declared
+    one by one in `grid_sources` / `flowbased_source.series`, so the
+    config is the authority on what the parquet ought to contain. The
+    other sources have fixed schemas, and an empty list means "do not
+    column-check", which keeps this conservative: a wrong answer here
+    would force a needless full refetch.
     """
-    if name != "grid":
-        return []
-    return [s["feature_name"] for s in config.get("grid_sources", [])
-            if s.get("feature_name")]
+    if name == "grid":
+        return [s["feature_name"] for s in config.get("grid_sources", [])
+                if s.get("feature_name")]
+    if name == "flowbased":
+        block = config.get("flowbased_source") or {}
+        return [s["feature_name"] for s in block.get("series", [])
+                if s.get("feature_name")]
+    return []
 
 
 # ── public API ──────────────────────────────────────────────────────

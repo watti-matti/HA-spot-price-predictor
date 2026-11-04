@@ -541,3 +541,38 @@ duration_model:
     - net_load_mean          # Mean net_load_gw in segment hours
     - net_load_squared_mean  # Mean (net_load_gw - 6)^2 in segment hours
 
+
+# ─── Flow-based capacity limits (JAO Nordic publication tool) ────────
+#
+# THE SOURCE THE AUCTION ACTUALLY CLEARS ON. Since 2024-10-29 the Nordic
+# day-ahead market is constrained by the flow-based domain, not by
+# per-border NTC, and the Nordic RCC publishes it before the gate
+# because the market needs it to clear. Keyless — no token.
+#
+# Verified 2026-11-04: `max_SE3_FS` (Fenno-Skan, the FI-SE3 HVDC link)
+# reads 1200 MW through 05:00 UTC on 2026-11-02 and 400 MW from 06:00,
+# while realised import on that border pinned at 390-400 MW for the next
+# fourteen hours — agreement to the megawatt, on the hour the FI price
+# went 88 -> 365 EUR/MWh. `min_FI` (Finland's net-position floor, i.e.
+# its maximum simultaneous import) moved -4107 -> -3294 MW at the same
+# hour.
+#
+# History starts 2024-11-01. There is no flow-based domain before
+# go-live, so features built on this are undefined for the
+# 2023-01..2024-10 part of the training window — a real constraint on
+# any measurement, not something to impute away.
+#
+# See src/jao_flowbased.py, which also records the four capacity sources
+# that were measured and rejected before this one.
+flowbased_source:
+  name: "jao_nordic_flowbased_da"
+  # Import limits are published as NEGATIVE net positions; the fetcher
+  # flips them so every series below is positive "capacity in MW".
+  series:
+    - feature_name: "fb_fi_max_import_mw"   # all FI borders at once
+    - feature_name: "fb_fi_max_export_mw"
+    - feature_name: "fb_atc_se3_fi_mw"      # Fenno-Skan, SE3 -> FI
+    - feature_name: "fb_atc_fi_se3_mw"      # Fenno-Skan, FI -> SE3
+    - feature_name: "fb_atc_fi_ee_mw"       # EstLink
+    - feature_name: "fb_atc_se1_fi_mw"      # AC tie, SE1 -> FI
+    - feature_name: "fb_atc_no4_fi_mw"
