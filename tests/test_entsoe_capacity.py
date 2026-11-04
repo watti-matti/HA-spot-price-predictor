@@ -171,14 +171,22 @@ def test_no_transfer_capacity_source_is_configured():
     assert "transfer_capacity_source" not in cfg
 
 
-def test_store_does_not_register_a_capacity_source():
+def test_store_does_not_register_an_ntc_capacity_source():
+    """No per-border NTC source, because that quantity no longer exists.
+
+    The store DOES carry `flowbased` — the flow-based domain is the
+    constraint the auction actually clears on, and it is current. What
+    must stay absent is the pre-2024 per-border NTC shape, which this
+    module's A61 client would have supplied.
+    """
     from src.data_store import SOURCES, _expected_columns
 
     cfg = yaml.safe_load(
         (REPO / "config" / "regions" / "finland.yaml").read_text(
             encoding="utf-8"))
     assert "capacity" not in SOURCES
-    assert set(SOURCES) == {"prices", "weather", "neighbor", "grid"}
+    assert set(SOURCES) == {"prices", "weather", "neighbor", "grid",
+                            "flowbased"}
     # The grid column check must still work — a newly configured Fingrid
     # series is otherwise never fetched, since `_missing_ranges`
     # compares time coverage only.
