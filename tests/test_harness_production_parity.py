@@ -56,6 +56,11 @@ def _harness_production_fn():
                 encoding="utf-8")),
         "NEIGHBOUR_LAG_HOURS": 168,
         "PRICE_FLOOR": -5.0,
+        # Reference irradiance for the capacity-scaled solar term. The
+        # sliced source cannot see module-level constants, so anything it
+        # references has to be supplied here — same reason lag_by_hours
+        # is injected below.
+        "STC_IRRADIANCE_W_M2": 1000.0,
     }
     sys.path.insert(0, str(SPP))
     sys.path.insert(0, str(REPO / "studies"))
@@ -152,5 +157,18 @@ def test_pipeline_coefficient_vector_has_the_intercept_first():
     feats = ["intercept"] + list(art["ridge_features"])
     wind = art["ridge_coef"][feats.index("Y_sigmoid_wind_rho")]
     solar = art["ridge_coef"][feats.index("Y_solar_effective")]
-    assert wind < -1.0, f"wind coefficient {wind} is not a wind-scale value"
-    assert -1.0 < solar <= 0.0, f"solar coefficient {solar} out of range"
+    # The magnitudes are UNIT-DEPENDENT, so the bounds follow the
+    # artifact's own declaration rather than being hard-coded:
+    #   capacity-blind -> wind is per 0-1 power-curve fraction (~-99) and
+    #     solar is per W/m^2 (~-0.025)
+    #   capacity-scaled -> both are EUR/MWh per GW of potential
+    #     generation (~-11.8 wind, ~-4.8 solar)
+    # Both must stay <= 0: wind and PV are zero-marginal-cost.
+    assert wind <= 0.0, f"wind coefficient {wind} must not be positive"
+    assert solar <= 0.0, f"solar coefficient {solar} must not be positive"
+    if art.get("capacity_scaled"):
+        assert -100.0 < wind < -0.1, f"wind {wind} off the per-GW scale"
+        assert -100.0 < solar < -0.1, f"solar {solar} off the per-GW scale"
+    else:
+        assert wind < -1.0, f"wind {wind} is not a wind-scale value"
+        assert -1.0 < solar <= 0.0, f"solar {solar} out of range"

@@ -283,6 +283,14 @@ FINGRID_NUCLEAR = 188                    # Real-time nuclear production (3-min)
 FINGRID_CONSUMPTION_FORECAST = 165       # Once-a-day consumption forecast (15-min)
 FINGRID_WIND_FORECAST = 246              # Once-a-day wind generation forecast (15-min)
 FINGRID_SOLAR_FORECAST = 247             # Once-a-day solar generation forecast (15-min)
+# Installed capacity envelopes. These make the wind/solar price-depression
+# terms capacity-aware: a given power-curve fraction meant 5.55 GW of
+# potential generation in 2023-H1 and 9.47 GW in 2026-H2 (+70.6 % wind,
+# +194.6 % solar), so a capacity-blind feature forces one coefficient to
+# average over a 1.71x change in megawatts. Slow step series — a stale
+# value is near-harmless, a missing one must NOT be read as zero.
+FINGRID_SOLAR_CAPACITY = 267             # Total installed PV capacity (daily)
+FINGRID_WIND_CAPACITY = 268              # Wind capacity used in the forecast (daily)
 
 # Normalization values for Fingrid data (max_value used for bounded
 # fraction-of-capacity series like nuclear_mw)

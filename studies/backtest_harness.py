@@ -79,6 +79,11 @@ FEATS = ["Y_fi_lag168", "is_workday", "Y_sigmoid_wind_rho",
          "Y_solar_effective", "Y_temp",
          "Y_se1_lag168", "Y_se3_lag168", "Y_ee_lag168", "is_holiday"]
 NEIGHBOUR_LAG_HOURS = 168
+
+# Reference irradiance, to turn solar_effective (W/m^2) into a
+# fraction of standard test conditions before scaling by installed
+# capacity. Must match pipeline.STC_IRRADIANCE_W_M2.
+STC_IRRADIANCE_W_M2 = 1000.0
 PRICE_FLOOR = -5.0
 # Physics seasonal-fit config — matches exp_extra_features.build_dataframe.
 PHYS_DEPTH = ("P_hour", "P_week")
@@ -153,8 +158,29 @@ def build_production_prediction(df: pd.DataFrame) -> np.ndarray:
         return (vals - sd.compute_seasonal_part(ts, comp) if comp
                 else vals - float(np.nanmean(vals)))
 
-    Y_wr = _des_phys("sigmoid_wind_rho", df["sigmoid_wind_rho"].values)
-    Y_se = _des_phys("solar_effective", df["solar_effective"].values)
+    # Capacity-aware physics features, gated on the artifact exactly as
+    # `Pipeline.__init__` gates them. Without this the harness builds
+    # capacity-blind features against capacity-scaled coefficients and
+    # diverges from production by over 100 EUR/MWh — which is what
+    # tests/test_harness_production_parity.py caught when the scaling
+    # landed.
+    wr_raw = df["sigmoid_wind_rho"].values
+    se_raw = df["solar_effective"].values
+    if bool(spike.get("capacity_scaled", False)):
+        ref = spike.get("capacity_reference") or {}
+        wcap = df["wind_capacity_mw"].values if "wind_capacity_mw" in df \
+            else np.full(n, float(ref.get("wind_mw", 0.0)))
+        scap = df["solar_capacity_mw"].values if "solar_capacity_mw" in df \
+            else np.full(n, float(ref.get("solar_mw", 0.0)))
+        wcap = np.where(np.isfinite(wcap) & (wcap > 0.0), wcap,
+                        float(ref.get("wind_mw", 0.0)))
+        scap = np.where(np.isfinite(scap) & (scap > 0.0), scap,
+                        float(ref.get("solar_mw", 0.0)))
+        wr_raw = wr_raw * (wcap / 1000.0)
+        se_raw = (se_raw / STC_IRRADIANCE_W_M2) * (scap / 1000.0)
+
+    Y_wr = _des_phys("sigmoid_wind_rho", wr_raw)
+    Y_se = _des_phys("solar_effective", se_raw)
     Y_temp = df["temp"].values - sd.compute_seasonal_part(
         ts, SEASONAL_ARTIFACT["components"]["temp"])
 

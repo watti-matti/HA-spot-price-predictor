@@ -21,6 +21,8 @@ from .const import (
     FINGRID_CONSUMPTION_FORECAST,
     FINGRID_WIND_FORECAST,
     FINGRID_SOLAR_FORECAST,
+    FINGRID_WIND_CAPACITY,
+    FINGRID_SOLAR_CAPACITY,
     FINGRID_MAX_VALUES,
     FINNISH_NUCLEAR_CAPACITY_MW,
     FINLAND_LOCATIONS,
@@ -315,7 +317,42 @@ class SpotPriceApiClient:
             _LOGGER.warning("Fingrid nuclear fetch failed: %s", err)
             result["nuclear_mw"] = 0.0
 
-        _LOGGER.info("Fingrid nuclear_mw: %.3f", result.get("nuclear_mw", 0.0))
+        # Installed wind / solar capacity, for the capacity-aware physics
+        # features. Daily step series, so the newest value inside a wide
+        # window is the current one.
+        #
+        # A FAILED FETCH MUST LEAVE THE KEY ABSENT, never set it to 0.0:
+        # the pipeline falls back to the capacity baked into the artifact
+        # at train time, which reproduces the trained scaling. A zero
+        # would null the wind and solar terms entirely and read as "no
+        # renewables installed".
+        for key, dataset in (("wind_capacity_mw", FINGRID_WIND_CAPACITY),
+                             ("solar_capacity_mw", FINGRID_SOLAR_CAPACITY)):
+            try:
+                url = f"{API_FINGRID}/{dataset}/data"
+                params = {
+                    "startTime": (now - timedelta(days=14)).strftime(
+                        "%Y-%m-%dT%H:%M:%SZ"),
+                    "endTime": end, "format": "json",
+                    "pageSize": 1, "sortOrder": "desc",
+                }
+                async with self._session.get(
+                        url, headers=headers, params=params) as resp:
+                    resp.raise_for_status()
+                    entries = (await resp.json()).get("data", [])
+                if entries:
+                    val = float(entries[0].get("value", 0.0))
+                    if val > 0.0:
+                        result[key] = val
+            except Exception as err:
+                _LOGGER.warning("Fingrid %s fetch failed: %s — the pipeline "
+                                "will use the artifact's train-time "
+                                "capacity", key, err)
+
+        _LOGGER.info("Fingrid nuclear_mw: %.3f  wind_cap: %s  solar_cap: %s",
+                     result.get("nuclear_mw", 0.0),
+                     result.get("wind_capacity_mw", "artifact"),
+                     result.get("solar_capacity_mw", "artifact"))
         return result
 
     async def fetch_fingrid_forecasts(

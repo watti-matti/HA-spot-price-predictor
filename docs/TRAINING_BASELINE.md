@@ -82,30 +82,44 @@ checkout first, then confirm with `verify_baseline.py`.
 Fingerprint, abbreviated — see `BASELINE.json` for full hashes:
 
 ```
-inference_code       44664da11eef27ca…      (22 modules, derived)
-shipped_artifacts    25b3bf142ae9c371…
-harness_code         4fdd17e1d43d0ecb…
-data_store_snapshot  22a27347590b74d6
-data_store_parquets  a414929bf0273411…
-weather_cache        6676888069645026…      (28 files)
+inference_code       53da87757058b3de…      (22 modules, derived)
+shipped_artifacts    86ec1d9b8d1dc01b…
+harness_code         afb54b0437e9ed97…
+data_store_snapshot  3237778eff51392c
+data_store_parquets  7ca011ae00a1935b…
+weather_cache        69aaeb51931c3b75…      (28 files)
 ```
 
-Artifacts: `spike_model_default.json` at `v2.17.1/leakfree-holiday`,
-**9 features**, train window ending 2026-06-26;
-`seasonal_components_default.json` at `2.5.8`, window ending
-2026-07-15.
+Artifacts: `spike_model_default.json` at `v2.18.0/wfree-capw`,
+**9 features**, capacity-scaled wind/solar, train window ending
+2026-11-02; `seasonal_components_default.json` at `2.5.8+wfree`, FI
+components refitted on weather-corrected prices, window ending
+2026-11-02.
 
 Measured, `PRODUCTION` config (the frozen artifact, i.e. what the field
-actually runs), `n_eval = 11,303`, eval window 2025-07-01 … 2026-10-16:
+actually runs), `n_eval = 11,720`, eval window
+2025-07-01 … 2026-11-02:
 
 | segment | MAE | bias |
 |---|--:|--:|
-| ALL | 24.5444 | −0.6452 |
-| WINTER Dec−Feb | 31.9710 | −1.6376 |
-| SUMMER May−Jul | 20.0171 | −4.6063 |
-| midday 8−12 UTC | 24.3871 | +2.5607 |
-| evening 15−19 UTC | 32.3139 | −5.0542 |
-| tail p95 price | 86.9318 | −86.6413 |
+| ALL | 23.2943 | −5.4583 |
+| WINTER Dec−Feb | 29.6016 | −9.9043 |
+| SUMMER May−Jul | 20.1211 | −7.7695 |
+| midday 8−12 UTC | 23.0891 | −3.7151 |
+| evening 15−19 UTC | 31.3964 | −10.0385 |
+| tail p95 price | 97.3539 | −97.3128 |
+
+**v2.18.0 note.** This baseline is the WFREE_CAPW model: the FI L1 is
+fitted on weather-corrected prices and the wind/solar physics terms are
+scaled by installed capacity. Against the previous artifacts on
+IDENTICAL rows and data, it measured **+6.10 % MAE (Diebold-Mariano
+t +4.51)** — see `studies/results/exp_wfree_capw_deployment.json`. The
+harness `ALL` MAE above is NOT comparable to the previous baseline's
+24.5444, because the data snapshot and eval window both moved; use the
+frozen three-way comparison for the model delta. The harness `ALL` bias
+of −5.46 is the structural
+offset without the per-hour bias corrector, which absorbs it in
+production (the corrected deployment comparison shows −1.24).
 
 The `tail p95 price` row is not a typo: bias ≈ −MAE means the model
 under-predicts essentially every hour in the top 5% of prices. That is

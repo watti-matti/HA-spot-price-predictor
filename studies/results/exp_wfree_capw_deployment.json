@@ -1,0 +1,68 @@
+{
+  "info": {
+    "SHIPPED": {
+      "capacity_scaled": false,
+      "version": "v2.17.1/leakfree-holiday",
+      "n_train": 30287
+    },
+    "FRESH_BLIND": {
+      "capacity_scaled": false,
+      "version": "v2.18.0/fresh-blind",
+      "n_train": 33528
+    },
+    "WFREE_CAPW": {
+      "capacity_scaled": true,
+      "version": "v2.18.0/wfree-capw",
+      "n_train": 33528
+    }
+  },
+  "SHIPPED": {
+    "mae": 24.940815057206677,
+    "bias": 0.746597082564717,
+    "rmse": 36.385668225768185,
+    "p90_mae": 61.89454270755781,
+    "mae_raw": 25.434196903316572,
+    "mean_abs_monthly_bias": 6.661921401590769,
+    "vs_shipped_pct": 0.0
+  },
+  "FRESH_BLIND": {
+    "mae": 24.6778027950992,
+    "bias": 0.733838373304141,
+    "rmse": 36.08851993147452,
+    "p90_mae": 61.836869337303476,
+    "mae_raw": 25.196792549020707,
+    "mean_abs_monthly_bias": 6.6191870073448245,
+    "vs_shipped_pct": 1.0545455772163275
+  },
+  "WFREE_CAPW": {
+    "mae": 23.420080521992173,
+    "bias": -1.2425781979065684,
+    "rmse": 34.87568238144653,
+    "p90_mae": 61.96346097385499,
+    "mae_raw": 23.837460167100723,
+    "mean_abs_monthly_bias": 6.6419592289873535,
+    "vs_shipped_pct": 6.097373047859102
+  },
+  "dm": {
+    "FRESH_BLIND|MAE": {
+      "d": 0.26301226210747514,
+      "t": 3.091506979637321,
+      "origins": 664
+    },
+    "FRESH_BLIND|MSE": {
+      "d": 21.535581391242854,
+      "t": 2.3773070656016504,
+      "origins": 664
+    },
+    "WFREE_CAPW|MAE": {
+      "d": 1.5207345352145027,
+      "t": 4.5133214831408734,
+      "origins": 664
+    },
+    "WFREE_CAPW|MSE": {
+      "d": 107.60363066413694,
+      "t": 2.9225958063044226,
+      "origins": 664
+    }
+  }
+}

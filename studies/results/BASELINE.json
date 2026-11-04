@@ -1,7 +1,7 @@
 {
   "_what": "Reference point for the training baseline. The numbers below are valid ONLY for this exact fingerprint. To judge whether a new model is better, score both configs in a SINGLE harness run; never compare across runs.",
   "fingerprint": {
-    "inference_code": "44664da11eef27ca1354c5190317adab00b96d66a5cbb2e5b4ae77a780bdab85",
+    "inference_code": "53da87757058b3de48ebbb18d26f343c4fcf0d43096e638af1a4ce632a6e4c54",
     "inference_modules": [
       "api_client.py",
       "bias_corrector.py",
@@ -26,17 +26,17 @@
       "seasonal_decomposition.py",
       "solar_clear_sky.py"
     ],
-    "shipped_artifacts": "25b3bf142ae9c3716ac1ed485aa5a72300e9f39edacd3a6a7adcf129955465c9",
-    "harness_code": "4fdd17e1d43d0ecb10ba1799d2bfaae0a6da8787f67948607172ac94a358d23c",
-    "data_store_snapshot": "22a27347590b74d6",
-    "data_store_parquets": "a414929bf02734118f6ad3da0d197d1b7460550b04b39e9e133ba4a81e032806",
-    "weather_cache": "6676888069645026187180733348930f235895fd98870a42276f520fefcdf589",
+    "shipped_artifacts": "86ec1d9b8d1dc01bb7edbdb84d0d4a8098a83c2b00aaf7749a9be2a74d846f73",
+    "harness_code": "afb54b0437e9ed9761b76b15710db4cfc786d58205af835e6053d6485ed28a9e",
+    "data_store_snapshot": "3237778eff51392c",
+    "data_store_parquets": "7ca011ae00a1935bd04dcbb0c8faabb42ce46696529940763bfbf91e398d34e1",
+    "weather_cache": "69aaeb51931c3b7565f5853c12bdbb4c885c27517f7b3b113a4c337263f2aef7",
     "weather_cache_files": 28
   },
   "artifacts": {
     "spike_model_default.json": {
       "present": true,
-      "version": "v2.17.1/leakfree-holiday",
+      "version": "v2.18.0/wfree-capw",
       "n_features": 9,
       "ridge_features": [
         "Y_fi_lag168",
@@ -50,14 +50,14 @@
         "is_holiday"
       ],
       "train_window": [
-        "2023-01-08 23:00:00+00:00",
-        "2026-06-26 21:00:00+00:00"
+        "2023-01-01 00:00:00+00:00",
+        "2026-11-02 19:00:00+00:00"
       ],
-      "data_store_snapshot": "c8a5feece6ecdcc3"
+      "data_store_snapshot": "3237778eff51392c"
     },
     "seasonal_components_default.json": {
       "present": true,
-      "version": "2.5.8",
+      "version": "2.5.8+wfree",
       "train_window": [
         "2023-01-01 00:00:00+00:00",
         "2026-07-15 04:00:00+00:00"
@@ -77,110 +77,110 @@
     }
   },
   "harness": {
-    "results_sha256": "41ecb7cc0f5f761959845b0ca1bab679ed03c286cb3d460a1b00b303b8dff3a3",
-    "snapshot_id": "22a27347590b74d6",
-    "n_eval": 11303,
+    "results_sha256": "75481b9802cdc9d1098bec7b61024b5f2bb5130bd7f45fb4507773f087a085d5",
+    "snapshot_id": "3237778eff51392c",
+    "n_eval": 11720,
     "eval_window": [
       "2025-07-01 00:00:00+00:00",
-      "2026-10-16 00:00:00+00:00"
+      "2026-11-02 19:00:00+00:00"
     ],
-    "price_p95": 160.0442,
+    "price_p95": 161.01509999999996,
     "segments": {
       "ALL": {
         "PRODUCTION": {
-          "mae": 24.54443249629656,
-          "bias": -0.6452216088408367
+          "mae": 23.294342889578626,
+          "bias": -5.458286843180493
         },
         "FRESH": {
-          "mae": 34.23551633139312,
-          "bias": -3.8566689561213097
+          "mae": 41.54149923789687,
+          "bias": 15.407411323942265
         },
         "FRESH_CONS": {
-          "mae": 26.61561859131881,
-          "bias": -1.9391770707086742
+          "mae": 35.10207135780767,
+          "bias": 16.95020737833948
         },
-        "n": 11303,
-        "mean_price": 52.312702202954966
+        "n": 11720,
+        "mean_price": 52.08960682593857
       },
       "WINTER Dec-Feb": {
         "PRODUCTION": {
-          "mae": 31.971020752688553,
-          "bias": -1.6376336935430456
+          "mae": 29.60160512689411,
+          "bias": -9.904295904306363
         },
         "FRESH": {
-          "mae": 44.837583133913256,
-          "bias": -19.094917525565787
+          "mae": 41.34699649293546,
+          "bias": 4.445850722222524
         },
         "FRESH_CONS": {
-          "mae": 34.15955963710944,
-          "bias": -6.335738234426363
+          "mae": 37.106733224824566,
+          "bias": 20.468277413290636
         },
         "n": 2160,
         "mean_price": 95.49441712962962
       },
       "SUMMER May-Jul": {
         "PRODUCTION": {
-          "mae": 20.017088992848745,
-          "bias": -4.606330294374569
+          "mae": 20.12107558842039,
+          "bias": -7.769541651676282
         },
         "FRESH": {
-          "mae": 25.750260280054295,
-          "bias": -5.321462144092058
+          "mae": 34.37161185103511,
+          "bias": 14.789162556319674
         },
         "FRESH_CONS": {
-          "mae": 22.173234850237737,
-          "bias": -5.142121580919473
+          "mae": 30.06384487664438,
+          "bias": 14.82923929013673
         },
         "n": 2934,
         "mean_price": 34.409815269256995
       },
       "midday 8-12 UTC": {
         "PRODUCTION": {
-          "mae": 24.387139196063515,
-          "bias": 2.5607456084801132
+          "mae": 23.08906485770152,
+          "bias": -3.715088379511553
         },
         "FRESH": {
-          "mae": 34.28643490556274,
-          "bias": -2.3014202248430773
+          "mae": 45.25905020035316,
+          "bias": 27.01324951466043
         },
         "FRESH_CONS": {
-          "mae": 26.333759897060013,
-          "bias": 0.8785615259216091
+          "mae": 35.66576975013573,
+          "bias": 19.782716040400764
         },
-        "n": 1888,
-        "mean_price": 53.447162605932206
+        "n": 1960,
+        "mean_price": 53.89193316326531
       },
       "evening 15-19 UTC": {
         "PRODUCTION": {
-          "mae": 32.31392890381655,
-          "bias": -5.054186081583356
+          "mae": 31.396399349800426,
+          "bias": -10.03852102111951
         },
         "FRESH": {
-          "mae": 45.03442561713618,
-          "bias": -6.635925348663016
+          "mae": 52.03321203106776,
+          "bias": 13.8968513750505
         },
         "FRESH_CONS": {
-          "mae": 35.16730675167881,
-          "bias": -6.490735107238053
+          "mae": 42.97931235136726,
+          "bias": 16.5427529240629
         },
-        "n": 1882,
-        "mean_price": 71.650719978746
+        "n": 1954,
+        "mean_price": 71.15196775844423
       },
       "tail p95 price": {
         "PRODUCTION": {
-          "mae": 86.93177674109455,
-          "bias": -86.64134266125075
+          "mae": 97.35386195848588,
+          "bias": -97.3128113421348
         },
         "FRESH": {
-          "mae": 123.32327571664798,
-          "bias": -123.28113687737006
+          "mae": 86.66254483584187,
+          "bias": -82.15610339241455
         },
         "FRESH_CONS": {
-          "mae": 97.2301488874446,
-          "bias": -97.06768411542072
+          "mae": 65.91725327794025,
+          "bias": -50.92632907931464
         },
-        "n": 566,
-        "mean_price": 221.38395759717312
+        "n": 586,
+        "mean_price": 224.34478839590443
       }
     }
   }

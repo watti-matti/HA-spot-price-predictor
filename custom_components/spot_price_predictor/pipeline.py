@@ -184,6 +184,28 @@ def _solar_effective(ghi: np.ndarray, temp_c: np.ndarray,
     return ghi * derating
 
 
+# Reference irradiance used to turn `_solar_effective` (W/m²) into a
+# dimensionless fraction of standard test conditions before scaling by
+# installed capacity.
+STC_IRRADIANCE_W_M2: float = 1000.0
+
+
+def _scale_by_capacity(fraction: np.ndarray, capacity_mw: np.ndarray
+                       ) -> np.ndarray:
+    """Turn a 0-1 availability fraction into GW of potential generation.
+
+    Capacity-blind physics features force a single coefficient to average
+    over a fleet that grew +70.6 % (wind) and +194.6 % (solar) between
+    2023-H1 and 2026-H2, so the same feature value meant 1.71x the
+    megawatts by the end of the window. Measured: scaling here and fitting
+    L1 on the resulting weather-free price is worth +8.54 % MAE
+    (Diebold-Mariano t +7.08 over 143,820 scored hours) — see
+    `studies/exp_seasonal_robust_l1.py`.
+    """
+    return np.asarray(fraction, dtype=float) * (
+        np.asarray(capacity_mw, dtype=float) / 1000.0)
+
+
 # ── Pipeline ───────────────────────────────────────────────────────
 
 
@@ -217,6 +239,27 @@ class Pipeline:
         # local mean while the trainer fit seasonal components — a
         # train/inference mismatch. Absent (older artifacts) -> local mean.
         self._physics_seasonal = self._spike_artifact.get("physics_seasonal") or {}
+
+        # Capacity-aware physics features. GATED ON THE ARTIFACT: an older
+        # artifact was trained on capacity-blind fractions, and scaling at
+        # inference while using its coefficients would be a train/serve
+        # mismatch, so absence of the flag keeps the exact previous path.
+        self._capacity_scaled = bool(
+            self._spike_artifact.get("capacity_scaled", False))
+        ref = self._spike_artifact.get("capacity_reference") or {}
+        self._capacity_ref = {
+            "wind_mw": float(ref.get("wind_mw", 0.0) or 0.0),
+            "solar_mw": float(ref.get("solar_mw", 0.0) or 0.0),
+        }
+        if self._capacity_scaled and min(self._capacity_ref.values()) <= 0.0:
+            # Without a usable reference a failed capacity fetch has no
+            # safe fallback, so refuse the scaling rather than serve
+            # nulled wind and solar terms.
+            _LOGGER.error(
+                "spike artifact sets capacity_scaled but carries no usable "
+                "capacity_reference (%s); falling back to capacity-blind "
+                "physics features", self._capacity_ref)
+            self._capacity_scaled = False
 
         # Ridge β vector. The artifact carries the feature names it was
         # trained on; the pipeline builds the design matrix in that
@@ -478,6 +521,8 @@ class Pipeline:
         neighbour_prices_lag168: Mapping[str, np.ndarray] | None = None,
         netload_lag168: np.ndarray | None = None,
         is_holiday: np.ndarray | None = None,
+        wind_capacity_mw: np.ndarray | float | None = None,
+        solar_capacity_mw: np.ndarray | float | None = None,
     ) -> np.ndarray:
         """Build the L2 Ridge design matrix in the order declared by
         the artifact's `ridge_features` field (see `__init__`).
@@ -511,6 +556,21 @@ class Pipeline:
         # Physics-derived features (intermediate; deseasonalised below).
         wind_rho = _sigmoid_turbine_rho(wind, temp)
         solar_eff = _solar_effective(solar, temp)
+        if self._capacity_scaled:
+            # Missing capacity falls back to the train-time reference, so
+            # a Fingrid outage reproduces the trained scaling instead of
+            # nulling the renewable terms.
+            wcap = (self._capacity_ref["wind_mw"] if wind_capacity_mw is None
+                    else np.asarray(wind_capacity_mw, dtype=float))
+            scap = (self._capacity_ref["solar_mw"] if solar_capacity_mw is None
+                    else np.asarray(solar_capacity_mw, dtype=float))
+            wcap = np.where(np.isfinite(wcap) & (np.asarray(wcap) > 0.0),
+                            wcap, self._capacity_ref["wind_mw"])
+            scap = np.where(np.isfinite(scap) & (np.asarray(scap) > 0.0),
+                            scap, self._capacity_ref["solar_mw"])
+            wind_rho = _scale_by_capacity(wind_rho, wcap)
+            solar_eff = _scale_by_capacity(
+                solar_eff / STC_IRRADIANCE_W_M2, scap)
         # Deseasonalise with the trainer's stored components (consistent);
         # legacy artifacts without them fall back to local-mean centering.
         Y_wind_rho  = self._deseasonalize_physics("sigmoid_wind_rho", wind_rho, timestamps)
@@ -687,6 +747,8 @@ class Pipeline:
         neighbour_prices_lag168: Mapping[str, np.ndarray] | None = None,
         netload_lag168: np.ndarray | None = None,
         is_holiday: np.ndarray | None = None,
+        wind_capacity_mw: np.ndarray | float | None = None,
+        solar_capacity_mw: np.ndarray | float | None = None,
         enable_fan_chart: bool = True,
     ) -> dict[str, np.ndarray]:
         """Compute the hourly forecast.
@@ -710,6 +772,12 @@ class Pipeline:
                 wind − solar, MW) at t − NEIGHBOUR_LAG_HOURS.
             is_holiday: optional 0/1 array marking public holidays for
                 each forecast hour; also suppresses ``is_workday``.
+            wind_capacity_mw / solar_capacity_mw: optional installed
+                capacity in MW, used only when the spike artifact sets
+                ``capacity_scaled``. Omitted or non-positive, the
+                artifact's train-time ``capacity_reference`` is used,
+                which reproduces the trained scaling — a Fingrid outage
+                must never null the renewable terms.
             enable_fan_chart: if True, also compute P5/P25/P50/P75/P95.
 
         Returns:
@@ -741,7 +809,9 @@ class Pipeline:
             timestamps, wind, solar, temp, lag168,
             neighbour_prices_lag168=neighbour_prices_lag168,
             netload_lag168=netload_lag168,
-            is_holiday=is_holiday)
+            is_holiday=is_holiday,
+            wind_capacity_mw=wind_capacity_mw,
+            solar_capacity_mw=solar_capacity_mw)
         ridge = X @ self._ridge_coef
 
         # L3 AR(1) propagation
