@@ -116,7 +116,7 @@ No coordinator changes. No sensor schema changes. HACS users see version `2.5.2`
 ## Reproducibility
 
 ```bash
-cd HA-spot-price-predictor
+cd spot-price-predictor
 python studies/peak_model_feasibility.py
 ```
 

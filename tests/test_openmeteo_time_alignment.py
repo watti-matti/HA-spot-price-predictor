@@ -230,8 +230,8 @@ def test_no_pv_after_local_sunset(api_client_mod, pv_estimate_mod):
         local_hour = ts_utc.astimezone(HELSINKI).hour
         pv = pv_estimate_mod.estimate_pv_kwh_per_hour(
             irradiance_w_m2=float(row["solar_weighted"]),
-            capacity_kwp=8.91, tilt_deg=45.0,
-            azimuth_deg=160.0, efficiency=0.85,
+            capacity_kwp=8.0, tilt_deg=45.0,
+            azimuth_deg=180.0, efficiency=0.85,
         )
         if local_hour in NIGHT:
             assert row["solar_weighted"] == 0.0, (
@@ -381,7 +381,7 @@ def test_compute_pv_forecast_gates_external_by_irradiance():
 
 # ── 8. irradiance + iso_time alignment (the meteo_7day source) ──────
 #
-# sensor.meteo_7day_forecast_total publishes `irradiance` (PV power, W) and
+# sensor.pv_forecast_7d publishes `irradiance` (PV power, W) and
 # a naive-LOCAL `iso_time` axis. The reader previously consumed the list
 # POSITIONALLY (ignoring iso_time), dropping the local-13:00 peak into the
 # small hours. It now aligns by iso_time via _parse_ts (naive == local).
@@ -446,8 +446,8 @@ def test_effective_price_has_no_pv_discount_at_local_night(
         local_hour = ts_utc.astimezone(HELSINKI).hour
         pv = pv_estimate_mod.estimate_pv_kwh_per_hour(
             irradiance_w_m2=float(row["solar_weighted"]),
-            capacity_kwp=8.91, tilt_deg=45.0,
-            azimuth_deg=160.0, efficiency=0.85)
+            capacity_kwp=8.0, tilt_deg=45.0,
+            azimuth_deg=180.0, efficiency=0.85)
         eff = pv_estimate_mod.marginal_effective_eur_kwh(
             buy_eur_kwh=buy, sell_eur_kwh=sell, pv_kwh=pv, baseload_kwh=1.0)
         if local_hour in {23, 0, 1, 2, 3}:

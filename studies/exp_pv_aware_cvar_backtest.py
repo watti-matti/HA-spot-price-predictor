@@ -5,8 +5,8 @@ recorder DB at `studies/_private/household_profile.json`) and the
 repo's cached spot price + weather data to compute, for each day in
 the overlapping window:
 
-  - deterministic PV production at the household's 8.91 kWp / 45° /
-    azimuth 160° configuration via `pv_estimate.estimate_pv_kwh_per_hour`
+  - deterministic PV production at a reference 8 kWp / 45° /
+    south-facing configuration via `pv_estimate.estimate_pv_kwh_per_hour`
   - hourly consumption from the EMA shape × mean kWh/h
   - net daily cost via `pv_cost_kernel.cost_distribution`
 
@@ -51,15 +51,15 @@ from pv_estimate import estimate_pv_kwh_per_hour  # noqa: E402
 # ── Constants ────────────────────────────────────────────────────────
 
 
-# Reference household — from the user's HA config survey.
-PV_KWP = 8.91
+# Reference PV system — illustrative; set these to your own array.
+PV_KWP = 8.0
 PV_TILT_DEG = 45.0
-PV_AZIMUTH_DEG = 160.0
+PV_AZIMUTH_DEG = 180.0
 PV_EFFICIENCY = 0.85
 
 # Realistic Finnish residential consumer tariff for the back-test.
 # Margin + grid fees + tax + VAT on top of spot. Numbers are
-# typical Tampere / 2026 ranges; back-test is robust to the exact
+# typical Finnish / 2026 ranges; back-test is robust to the exact
 # values because we report relative differences as well as absolute.
 CONSUMER_MARKUP_EUR_KWH = 0.030      # retailer margin
 GRID_FEE_EUR_KWH        = 0.045
@@ -273,7 +273,7 @@ extracted from their HA recorder DB.
   (~{base['mean_kwh_per_hour'] * 24:.1f} kWh/day,
   ~{profile['derived_annual_kwh_estimate']:.0f} kWh/year extrapolated).
 - PV system: {PV_KWP:.2f} kWp / tilt {PV_TILT_DEG:.0f}° / azimuth
-  {PV_AZIMUTH_DEG:.0f}° (Tampere reference).
+  {PV_AZIMUTH_DEG:.0f}° (reference system).
 - Consumer tariff in EUR/kWh:
   spot + {CONSUMER_MARKUP_EUR_KWH:.3f} (margin) +
   {GRID_FEE_EUR_KWH:.3f} (grid fee) + {TAX_EUR_KWH:.3f} (tax),

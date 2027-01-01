@@ -16,7 +16,7 @@ hours. Because self-consumed PV is free, `effective_eur_kwh` collapsed to
 Root cause: the external reader's **`irradiance` branch consumed the value
 list positionally**, ignoring the companion time axis the source publishes
 (`iso_time` / `time`). For a source whose list starts at local midnight
-(e.g. `sensor.meteo_7day_forecast_total`, which exposes `irradiance` in W
+(e.g. `sensor.pv_forecast_7d`, which exposes `irradiance` in W
 plus a naive-**local** `iso_time`), positional indexing against the
 `now`-anchored forecast clock dropped the local-13:00 production peak into
 the small hours.

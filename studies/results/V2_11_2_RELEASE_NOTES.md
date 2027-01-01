@@ -8,10 +8,10 @@ Patch release on top of v2.11.1. Pure defensive fix; no new features.
 `sensor.spot_price_predictor_spot_electricity_selling_price` would
 stay at `state: unknown` with empty `timeline: []` when the user's
 `nordpool_entity` config field stored the **bare object ID** (e.g.
-`nordpool_kwh_fi_eur_3_10_0`) instead of the full HA entity ID
-(`sensor.nordpool_kwh_fi_eur_3_10_0`).
+`nordpool_kwh_fi_eur_3_10_0255`) instead of the full HA entity ID
+(`sensor.nordpool_kwh_fi_eur_3_10_0255`).
 
-Root cause: `hass.states.get("nordpool_kwh_fi_eur_3_10_0")` returns
+Root cause: `hass.states.get("nordpool_kwh_fi_eur_3_10_0255")` returns
 `None` because HA requires `domain.object_id` form for entity IDs.
 The bare object ID slipped through config validation because the
 field is a free-form string.

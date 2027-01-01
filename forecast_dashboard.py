@@ -830,7 +830,7 @@ X = number of hours, Y = average c/kWh of those hours (cheapest or priciest).</p
 
 <footer>
   Forecast generated <span id="gen-time"></span> |
-  <a href="https://github.com/watti-matti/HA-spot-price-predictor">HA Spot Price Predictor</a>
+  <a href="https://github.com/watti-matti/spot-price-predictor">Spot Price Predictor</a>
 </footer>
 
 <script>

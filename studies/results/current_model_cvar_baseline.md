@@ -53,7 +53,7 @@ If any patch fails to improve its zone's baseline, it is rejected and the altern
 ## How to reproduce
 
 ```bash
-cd HA-spot-price-predictor
+cd spot-price-predictor
 python -c "
 import sys; sys.path.insert(0, 'studies')
 import pandas as pd

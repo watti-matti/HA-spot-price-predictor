@@ -10,7 +10,7 @@ Text-only by design — Home Assistant's UI changes faster than screenshots can 
 
 **HACS → ⋮ (top right) → Custom repositories**
 
-- Repository: `https://github.com/watti-matti/HA-spot-price-predictor`
+- Repository: `https://github.com/watti-matti/spot-price-predictor`
 - Type: **Integration**
 
 Add it, then search HACS for **Spot Price Predictor** and download it. Restart Home Assistant.

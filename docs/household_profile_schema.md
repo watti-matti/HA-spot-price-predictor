@@ -82,9 +82,9 @@ their own HA database; their profile stays local.
     }
   },
   "pv": {
-    "installed_kwp": 8.91,
-    "tilt_deg": 45.0,
-    "azimuth_deg": 160.0,
+    "installed_kwp": 6.0,
+    "tilt_deg": 35.0,
+    "azimuth_deg": 180.0,
     "regression_kw_vs_irradiance_w_m2": {
       "slope": 0.0085,
       "intercept": 0.05,

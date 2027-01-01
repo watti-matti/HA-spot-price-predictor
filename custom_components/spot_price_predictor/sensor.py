@@ -621,9 +621,9 @@ def _normalize_entity_id(entity_id: str) -> str:
     """Return a valid HA entity ID, auto-prepending `sensor.` if the
     domain prefix is missing.
 
-    Users sometimes paste the bare object ID (`nordpool_kwh_fi_eur_3_10_0`)
+    Users sometimes paste the bare object ID (`nordpool_kwh_fi_eur_3_10_0255`)
     into the Nordpool-entity config field instead of the full entity ID
-    (`sensor.nordpool_kwh_fi_eur_3_10_0`). HA's state lookup fails
+    (`sensor.nordpool_kwh_fi_eur_3_10_0255`). HA's state lookup fails
     silently in that case; this helper makes the integration forgive
     that.
     """

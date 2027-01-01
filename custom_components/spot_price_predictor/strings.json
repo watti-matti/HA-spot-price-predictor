@@ -18,14 +18,14 @@
           "custom_night_rate": "Night transfer rate (EUR/kWh, excl. VAT)",
           "custom_vat": "VAT multiplier (e.g. 1.255 = 25.5%)",
           "custom_energy_tax": "Energy tax (EUR/kWh)",
-          "nordpool_entity": "Nordpool sensor entity ID (e.g., sensor.nordpool_kwh_fi_eur_3_10_0, leave empty to skip)",
+          "nordpool_entity": "Nordpool sensor entity ID (e.g., sensor.nordpool_kwh_fi_eur_3_10_0255, leave empty to skip)",
           "enable_pv_selling": "Enable PV selling price sensor",
           "pv_sell_commission": "PV selling commission (EUR/kWh, e.g., 0.002 = 0.2 c/kWh)"
         }
       },
       "optional_apis": {
         "title": "Optional Data Sources",
-        "description": "Cross-border prices improve predictions using Swedish and Estonian price data — no API key needed. Fingrid nuclear data adds nuclear production information — requires a free API key from data.fingrid.fi.\n\nApexCharts dashboard example: https://github.com/watti-matti/HA-spot-price-predictor/blob/main/docs/yaml_examples/apexcharts_dashboard.yaml",
+        "description": "Cross-border prices improve predictions using Swedish and Estonian price data — no API key needed. Fingrid nuclear data adds nuclear production information — requires a free API key from data.fingrid.fi.\n\nApexCharts dashboard example: https://github.com/watti-matti/spot-price-predictor/blob/main/docs/yaml_examples/apexcharts_dashboard.yaml",
         "data": {
           "fingrid_api_key": "Fingrid API key (optional, free at data.fingrid.fi)",
           "enable_neighbor_prices": "Enable cross-border price data (Sweden SE1/SE3, Estonia)",
@@ -58,6 +58,12 @@
           "fingrid_api_key": "Fingrid API key"
         }
       }
+    }
+  },
+  "issues": {
+    "repository_moved": {
+      "title": "Spot Price Predictor is moving to a new repository",
+      "description": "This is the last release of **HA-spot-price-predictor**. Its successor, Spot Price Predictor (SPP), is published at [watti-matti/spot-price-predictor]({url}); the link opens once SPP is public. About two weeks after this release, HA-spot-price-predictor will be made private and HACS can no longer download it.\n\nTo move, once the link opens:\n1. Back up Home Assistant.\n2. In HACS, remove **HA-spot-price-predictor**. Do not delete the integration under Settings → Devices & services: that deletes your settings.\n3. In HACS, add `{url}` as a custom repository of type **Integration** and download it.\n4. Restart Home Assistant.\n\nYour settings and existing sensors carry over. SPP has a newer price model, so forecasts will differ, and its self-learning calibration starts again. This notice disappears once SPP is installed."
     }
   }
 }

@@ -1,7 +1,6 @@
 # PV-adapted CVaR statistics with EMA consumption estimator
 
 Branch: `PV_adjusted_price`. Companion to
-[`pv_adjusted_price_plan.md`](pv_adjusted_price_plan.md) and
 [`pv_adjusted_price_coupling_rules.md`](pv_adjusted_price_coupling_rules.md).
 
 This plan covers the *forward-looking risk* arm of the study: a
@@ -347,7 +346,7 @@ integration. It is a **separate HA module** (its own custom
 component / repo) running on the HA host, responsible only for
 observing realised consumption and publishing a smoothed profile.
 The thermal optimiser (HA-energy-needs-planner successor) runs in
-a **separate Proxmox container** outside HA entirely.
+a **separate container** outside HA entirely.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -356,7 +355,7 @@ a **separate Proxmox container** outside HA entirely.
 │  HA recorder ──(consumption sensors)────────┐                │
 │                                              ▼               │
 │  ┌──────────────────────────┐   ┌──────────────────────┐     │
-│  │ HA-spot-price-predictor  │   │ HA-consumption-      │     │
+│  │ spot-price-predictor     │   │ HA-consumption-      │     │
 │  │ (this integration)       │   │ profiler (NEW)       │     │
 │  │                          │   │                      │     │
 │  │ - price scenarios        │   │ - 24×7×12 EMA profile│     │
@@ -370,13 +369,13 @@ a **separate Proxmox container** outside HA entirely.
 │                                                              │
 │  EMHASS (HA add-on)                                          │
 │  - 15-min dispatch                                           │
-│  - reads daily kWh targets + setpoints from Proxmox          │
+│  - reads daily kWh targets + setpoints from the container    │
 └──────────────────────────────────────────────────────────────┘
                             │
                             │  MQTT / HA REST API
                             ▼
 ┌──────────────────────────────────────────────────────────────┐
-│  Proxmox container (separate host process)                   │
+│  Container (separate host process)                           │
 │                                                              │
 │  Thermal optimiser (HA-energy-needs-planner v2)              │
 │  - reads price scenarios / CVaR / consumption profile        │
@@ -413,7 +412,7 @@ The EMA module is a separate study / repo. Recommended properties,
 recorded for future-self reference:
 
 - **Single responsibility**: observe `CONF_CONSUMPTION_ENTITY`
-  (e.g. `sensor.power_load_no_var_loads`), maintain the 24×7×12
+  (e.g. `sensor.house_baseload_power`), maintain the 24×7×12
   EMA + per-cell σ, publish the profile sensor.
 - **Stateful** with persistence to its own JSON file (in its own
   `_private/` if shipped with the same privacy contract).
@@ -426,7 +425,7 @@ recorded for future-self reference:
 
 ### Implications for the thermal optimiser (separate container)
 
-The Proxmox-hosted optimiser reads three HA sensors via MQTT or
+The container-hosted optimiser reads three HA sensors via MQTT or
 the REST API:
 
 1. Raw `consumer_eur_kwh` from `sensor.price_forecast.forecast[]`

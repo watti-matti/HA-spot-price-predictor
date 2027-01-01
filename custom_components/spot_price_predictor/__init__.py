@@ -11,6 +11,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 import homeassistant.helpers.config_validation as cv
+from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, PLATFORMS
 from .coordinator import SpotPriceCoordinator
@@ -41,10 +42,38 @@ RETRAIN_SCHEMA = vol.Schema({
     vol.Optional("fingrid_api_key"): cv.string,
 })
 
+# v2.18.2 — this repository is no longer maintained; the project continues
+# in a new one. The notice lives in Settings → System → Repairs.
+REPOSITORY_MOVED_ISSUE = "repository_moved"
+NEW_REPOSITORY_URL = "https://github.com/watti-matti/spot-price-predictor"
+
+
+def _raise_repository_moved_issue(hass: HomeAssistant) -> None:
+    """Tell the user where the project continues.
+
+    Not persistent: once the new repository's release replaces this one,
+    nothing raises the notice again and it is gone after the next restart.
+    The user can also dismiss it.
+    """
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        REPOSITORY_MOVED_ISSUE,
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=REPOSITORY_MOVED_ISSUE,
+        translation_placeholders={"url": NEW_REPOSITORY_URL},
+        learn_more_url=NEW_REPOSITORY_URL,
+    )
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Spot Price Predictor from a config entry."""
     hass.data.setdefault(DOMAIN, {})
+    # Before anything that can fail, so the notice shows even when the
+    # first refresh does not.
+    _raise_repository_moved_issue(hass)
 
     try:
         model = await SpotPriceModel.async_load()

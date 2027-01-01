@@ -39,12 +39,12 @@ Per-load effective price at hour `h` is
 α(h, load)     = min(1, PV_surplus(h) / load_kW)
 ```
 
-α depends on `load_kW`. For the reference household:
+α depends on `load_kW`. For an illustrative household:
 
 | Load | kW | α at midday PV peak (≈5 kW surplus) |
 |---|:---:|:---:|
-| Floor heating zone (bathroom) | 1.1 | **1.00** (fully PV-covered) |
-| Workshop thermal mass | 2.3 | ~1.00 |
+| Floor heating zone | 1.0 | **1.00** (fully PV-covered) |
+| Thermal-mass zone | 2.0 | ~1.00 |
 | Boiler (resistive) | 3.0 | ~1.00 |
 | EV charger (three-phase) | 11.0 | **~0.45** (PV covers ≈ half) |
 

@@ -73,7 +73,7 @@ The script writes a fresh markdown summary after each run so the documented numb
 ## Reproducibility
 
 ```bash
-cd HA-spot-price-predictor
+cd spot-price-predictor
 python studies/se3_model_v242.py
 ```
 

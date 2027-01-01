@@ -28,7 +28,7 @@ cd brands
 
 # 2. Copy the staged assets into place
 mkdir -p custom_integrations/spot_price_predictor
-cp /path/to/HA-spot-price-predictor/brands/custom_integrations/spot_price_predictor/icon*.png \
+cp /path/to/spot-price-predictor/brands/custom_integrations/spot_price_predictor/icon*.png \
    custom_integrations/spot_price_predictor/
 
 # 3. Validate locally (the brands repo ships its own checker)
@@ -41,7 +41,7 @@ git commit -m "Add Spot Price Predictor (spot_price_predictor) icon"
 git push -u origin add-spot-price-predictor-icon
 gh pr create --repo home-assistant/brands \
   --title "Add Spot Price Predictor (spot_price_predictor) icon" \
-  --body "Custom integration: https://github.com/watti-matti/HA-spot-price-predictor"
+  --body "Custom integration: https://github.com/watti-matti/spot-price-predictor"
 ```
 
 ## Regenerating the assets

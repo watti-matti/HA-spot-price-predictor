@@ -351,7 +351,7 @@ The pipeline architecture (L1 seasonal + L2 physics-feature Ridge + L3 AR(1) + L
 ## Project Structure
 
 ```
-HA-spot-price-predictor/
+spot-price-predictor/
 ├── README.md
 ├── TECHNICAL_GUIDE.md
 ├── TEKNINEN_TOTEUTUS.md

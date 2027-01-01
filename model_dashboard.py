@@ -810,7 +810,7 @@ post-hoc; no guarantee MSE minimization maximizes rank accuracy.</li>
 </div>
 
 <footer>Model Dashboard — Spot Price Predictor | Duration: Ridge + PAVA | Hourly: log-linear Ridge |
-  <a href="https://github.com/watti-matti/HA-spot-price-predictor">GitHub</a></footer>
+  <a href="https://github.com/watti-matti/spot-price-predictor">GitHub</a></footer>
 
 <script>
 const D = ''' + chart_json + ''';
