@@ -62,8 +62,8 @@
   },
   "issues": {
     "repository_moved": {
-      "title": "Spot Price Predictor has moved to a new repository",
-      "description": "The HACS repository **HA-spot-price-predictor** is no longer maintained and will not receive updates. The project continues at [watti-matti/spot-price-predictor]({url}).\n\nTo move:\n1. In HACS, open **HA-spot-price-predictor** and remove it.\n2. In HACS, add `{url}` as a custom repository of type **Integration**.\n3. Download Spot Price Predictor from it and restart Home Assistant.\n\nYour settings and entity IDs carry over, and the forecast is unchanged. This notice disappears once the new version is installed."
+      "title": "Spot Price Predictor is moving to a new repository",
+      "description": "This is the last release of **HA-spot-price-predictor**. Its successor, Spot Price Predictor (SPP), is published at [watti-matti/spot-price-predictor]({url}); the link opens once SPP is public. About two weeks after this release, HA-spot-price-predictor will be made private and HACS can no longer download it.\n\nTo move, once the link opens:\n1. Back up Home Assistant.\n2. In HACS, remove **HA-spot-price-predictor**. Do not delete the integration under Settings → Devices & services: that deletes your settings.\n3. In HACS, add `{url}` as a custom repository of type **Integration** and download it.\n4. Restart Home Assistant.\n\nYour settings and existing sensors carry over. SPP has a newer price model, so forecasts will differ, and its self-learning calibration starts again. This notice disappears once SPP is installed."
     }
   }
 }

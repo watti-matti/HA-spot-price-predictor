@@ -62,8 +62,8 @@
   },
   "issues": {
     "repository_moved": {
-      "title": "Spot Price Predictor on siirtynyt uuteen repositorioon",
-      "description": "HACS-repositoriota **HA-spot-price-predictor** ei enää ylläpidetä, eikä se saa päivityksiä. Projekti jatkuu osoitteessa [watti-matti/spot-price-predictor]({url}).\n\nSiirtyminen:\n1. Avaa HACSissa **HA-spot-price-predictor** ja poista se.\n2. Lisää HACSiin `{url}` mukautetuksi repositorioksi, tyyppi **Integration**.\n3. Lataa Spot Price Predictor sieltä ja käynnistä Home Assistant uudelleen.\n\nAsetukset ja entiteettien tunnukset säilyvät, eikä ennuste muutu. Tämä ilmoitus poistuu, kun uusi versio on asennettu."
+      "title": "Spot Price Predictor siirtyy uuteen repositorioon",
+      "description": "Tämä on **HA-spot-price-predictorin** viimeinen julkaisu. Sen seuraaja Spot Price Predictor (SPP) julkaistaan osoitteessa [watti-matti/spot-price-predictor]({url}); linkki avautuu, kun SPP on julkinen. HA-spot-price-predictor muutetaan yksityiseksi noin kahden viikon kuluttua tästä julkaisusta, eikä sitä voi sen jälkeen ladata HACSin kautta.\n\nSiirtyminen, kun linkki avautuu:\n1. Varmuuskopioi Home Assistant.\n2. Poista **HA-spot-price-predictor** HACSista. Älä poista integraatiota kohdasta Asetukset → Laitteet ja palvelut: silloin asetuksesi poistuvat.\n3. Lisää HACSiin `{url}` mukautetuksi repositorioksi, tyyppi **Integration**, ja lataa se.\n4. Käynnistä Home Assistant uudelleen.\n\nAsetuksesi ja nykyiset sensorisi säilyvät. SPP:n hintamalli on uudempi, joten ennusteet muuttuvat, ja itseoppiva kalibrointi alkaa alusta. Tämä ilmoitus poistuu, kun SPP on asennettu."
     }
   }
 }
